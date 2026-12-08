@@ -47,15 +47,31 @@
     </ion-item>
     <p class="pesan-error" role="alert" *ngIf="pesanError('stok') as pesan">{{ pesan }}</p>
 
-    <ion-item [class.salah]="pesanError('gambar')">
+    <ion-item>
+      <ion-radio-group [value]="imageType" (ionChange)="imageType = $event.detail.value">
+        <ion-radio value="URL" justify="start" labelPlacement="end">URL</ion-radio>
+        <ion-radio value="Camera" justify="start" labelPlacement="end">Camera</ion-radio>
+      </ion-radio-group>
+    </ion-item>
+
+    <ion-item *ngIf="imageType=='Camera'">
+      <ion-button type="button" (click)="captureImage()">Capture Image</ion-button>
+      <ion-img *ngIf="base64" [src]="base64"></ion-img>
+    </ion-item>
+
+    <ion-item *ngIf="imageType=='URL'" [class.salah]="pesanError('gambar')">
       <ion-input label="Alamat foto (boleh kosong)" labelPlacement="floating" formControlName="gambar"
         type="url" inputmode="url" autocomplete="off" placeholder="https://"
         [attr.aria-invalid]="pesanError('gambar') ? 'true' : null"></ion-input>
     </ion-item>
-    <p class="pesan-error" role="alert" *ngIf="pesanError('gambar') as pesan">{{ pesan }}</p>
+    <p class="pesan-error" role="alert" *ngIf="imageType=='URL' && pesanError('gambar') as pesan">{{ pesan }}</p>
 
-    <ion-button type="submit" expand="block" class="tombol-simpan">
+     <ion-button type="submit" expand="block" class="tombol-simpan" [disabled]="mengunggah">
       {{ idUbah !== null ? 'Simpan perubahan' : 'Simpan barang' }}
     </ion-button>
+    <div class="ion-text-center" *ngIf="mengunggah">
+      <ion-spinner></ion-spinner>
+      <p>Mengunggah foto...</p>
+    </div>
   </form>
 </ion-content>

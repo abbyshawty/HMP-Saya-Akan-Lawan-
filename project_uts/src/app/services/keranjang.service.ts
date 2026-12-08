@@ -17,6 +17,18 @@ export type HasilTambah = 'ok' | 'habis' | 'melebihi-stok';
 export class KeranjangService {
   items: ItemKeranjang[] = [];
 
+  // Membaca keranjang dari Local Storage saat service pertama kali dibuat
+  constructor() {
+    const tersimpan = localStorage.getItem('app_keranjang');
+    this.items = tersimpan ? JSON.parse(tersimpan) : [];
+  }
+
+  //Menyimpan isi keranjang ke Local Storage
+  simpan(): void {
+    localStorage.setItem('app_keranjang', JSON.stringify(this.items));
+  }
+
+
   tambah(produk: ProdukKeranjang): HasilTambah {
     if (produk.stok === 0) {
       return 'habis';
@@ -30,6 +42,7 @@ export class KeranjangService {
     } else {
       this.items.push({ ...produk, qty: 1 });
     }
+    this.simpan();
     return 'ok';
   }
 
@@ -44,6 +57,7 @@ export class KeranjangService {
       this.hapus(id);
     } else if (baru <= item.stok) {
       item.qty = baru;
+      this.simpan();
     }
   }
 
@@ -51,6 +65,7 @@ export class KeranjangService {
     const index = this.items.findIndex((i) => i.id === id);
     if (index !== -1) {
       this.items.splice(index, 1);
+      this.simpan();
     }
   }
 
@@ -68,5 +83,6 @@ export class KeranjangService {
 
   kosongkan(): void {
     this.items.length = 0;
+    localStorage.removeItem('app_keranjang');
   }
 }
