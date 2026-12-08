@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular/lazy';
 import { KeranjangService } from './services/keranjang.service';
+import { TemaService } from './services/tema.service'; 
 
 @Component({
   selector: 'app-root',
@@ -13,7 +14,8 @@ export class AppComponent {
   constructor(
     private alertController: AlertController,
     private router: Router,
-    private keranjangService: KeranjangService
+    private keranjangService: KeranjangService,
+    private temaService: TemaService 
   ) {}
 
   /** Belum ada login di UTS, jadi Logout mengosongkan keranjang lalu kembali ke Dashboard. */
