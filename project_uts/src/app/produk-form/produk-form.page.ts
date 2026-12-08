@@ -1,9 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../services/product.service';
 import { AnimasiService } from '../services/animasi.service';
 import { hargaValid, stokValid, tidakKosong, urlFotoValid } from '../shared/validators';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { FotoService } from '../services/foto.service';
 
 type NamaKolom = 'nama' | 'kategori' | 'hargaBeli' | 'hargaJual' | 'stok' | 'gambar';
 
@@ -18,6 +20,9 @@ export class ProdukFormPage implements OnInit {
 
   idUbah: number | null = null;
   tidakDitemukan = false;
+  base64: any;
+  imageType: string = 'URL';
+  mengunggah = false;
 
   private pesanPerKolom: Record<NamaKolom, Record<string, string>> = {
     nama: { required: 'Nama barang wajib diisi.' },
@@ -45,7 +50,9 @@ export class ProdukFormPage implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     public productService: ProductService,
-    private animasiService: AnimasiService
+    private animasiService: AnimasiService,
+    private fotoService: FotoService,
+    private cdr: ChangeDetectorRef
   ) {
     // FormGroup dibuat di constructor, bukan di deklarasi field, karena this.fb belum ada saat field diisi.
     // Harga dan stok memakai input teks supaya huruf yang diketik tetap terbaca validator dan bisa diberi pesan.
@@ -91,11 +98,25 @@ export class ProdukFormPage implements OnInit {
     return this.pesanPerKolom[kolom][kunci] ?? 'Isian ini belum benar.';
   }
 
+  async captureImage() {
+    try {
+      const image = await Camera.getPhoto({
+        quality: 50,
+        resultType: CameraResultType.Base64,
+        source: CameraSource.Camera,
+      });
+      const base64Image = 'data:image/png;base64,' + image.base64String;
+      this.base64 = base64Image;
+      this.form.patchValue({ gambar: '' });
+      this.cdr.markForCheck();
+    } catch (e) {
+      alert("Kamera tidak bisa dipakai. Izin akses kamera ditolak atau pengambilan foto dibatalkan.");
+    }
+  }
+
   simpan(): void {
     if (this.form.invalid) {
-      // Tandai semua kolom supaya semua yang salah langsung bertanda. Isian yang sudah benar tidak disentuh.
       this.form.markAllAsTouched();
-      // Tunggu satu giliran supaya kelas .salah sudah terpasang sebelum dicari.
       setTimeout(() => this.animasiService.getarSebentar('app-produk-form ion-item.salah'));
       return;
     }
@@ -108,6 +129,32 @@ export class ProdukFormPage implements OnInit {
       stok: Number(nilai.stok),
       gambar: nilai.gambar.trim(),
     };
+
+    if (this.imageType == 'Camera' && this.base64) {
+      this.mengunggah = true;
+      this.fotoService.uploadImage(data.nama, this.base64).subscribe({
+        next: (response: any) => {
+          this.mengunggah = false;
+          if (response.result === 'success') {
+            data.gambar = "https://ubaya.fun/hybrid/160424202/images/" + encodeURIComponent(data.nama) + ".png";
+            this.simpanData(data);
+          } else {
+            alert("Foto gagal diunggah: " + response.error);
+          }
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.mengunggah = false;
+          alert("Foto gagal diunggah. Periksa koneksi internet lalu coba lagi.");
+          this.cdr.markForCheck();
+        },
+      });
+    } else {
+      this.simpanData(data);
+    }
+  }
+
+   private simpanData(data: any): void {
     if (this.idUbah !== null) {
       this.productService.ubah(this.idUbah, data);
     } else {
