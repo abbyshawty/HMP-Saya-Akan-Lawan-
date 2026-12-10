@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ProductService } from '../services/product.service';
+import { Product, ProductService } from '../services/product.service';
 import { AnimasiService } from '../services/animasi.service';
 import { hargaValid, stokValid, tidakKosong, urlFotoValid } from '../shared/validators';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -23,6 +23,9 @@ export class ProdukFormPage implements OnInit {
   base64: any;
   imageType: string = 'URL';
   mengunggah = false;
+  menyimpan = false;
+  /** true selama data barang yang mau diubah belum tersedia, supaya tidak tersimpan sebagai barang baru. */
+  menunggu = false;
 
   private pesanPerKolom: Record<NamaKolom, Record<string, string>> = {
     nama: { required: 'Nama barang wajib diisi.' },
@@ -67,10 +70,14 @@ export class ProdukFormPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.route.params.subscribe((params) => {
+    this.route.params.subscribe(async (params) => {
       if (params['id'] === undefined) {
         return;
       }
+      this.menunggu = true;
+      await this.productService.siap;
+      this.menunggu = false;
+      this.cdr.markForCheck();
       const produk = this.productService.getProductById(Number(params['id']));
       if (!produk) {
         this.tidakDitemukan = true;
@@ -85,6 +92,7 @@ export class ProdukFormPage implements OnInit {
         stok: String(produk.stok),
         gambar: produk.gambar,
       });
+      this.cdr.markForCheck();
     });
   }
 
@@ -154,12 +162,20 @@ export class ProdukFormPage implements OnInit {
     }
   }
 
-   private simpanData(data: any): void {
-    if (this.idUbah !== null) {
-      this.productService.ubah(this.idUbah, data);
-    } else {
-      this.productService.tambah(data);
+  private async simpanData(data: Omit<Product, 'id'>): Promise<void> {
+    this.menyimpan = true;
+    this.cdr.markForCheck();
+    try {
+      if (this.idUbah !== null) {
+        await this.productService.ubah(this.idUbah, data);
+      } else {
+        await this.productService.tambah(data);
+      }
+      this.router.navigate(['/produk']);
+    } catch (e) {
+      alert((e as Error).message);
     }
-    this.router.navigate(['/produk']);
+    this.menyimpan = false;
+    this.cdr.markForCheck();
   }
 }
