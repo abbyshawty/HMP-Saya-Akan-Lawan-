@@ -1,10 +1,10 @@
 # SIMOBILE
 
-Prototipe aplikasi kasir mobile untuk warung "Toko Makmur Jaya", dibuat dengan Ionic Angular. Pemilik warung bisa melihat ringkasan penjualan hari ini, mencari barang sambil mengetik, menambah dan mengubah data barang, lalu mencatat transaksi dari ponsel. Aplikasi tidak memakai koneksi internet.
+Prototipe aplikasi kasir mobile untuk warung "Toko Makmur Jaya", dibuat dengan Ionic Angular. Pemilik warung bisa melihat ringkasan penjualan hari ini, mencari barang sambil mengetik, menambah dan mengubah data barang, lalu mencatat transaksi dari ponsel. Data produk disimpan di server lewat API PHP, dan salinannya disimpan di perangkat supaya daftar produk tetap bisa dilihat tanpa internet.
 
 Proyek ini dikerjakan untuk UTS mata kuliah Hybrid Mobile Programming, Universitas Surabaya (Gasal 2026/27), oleh tim empat orang dalam satu repo.
 
-Seluruh data disimpan di dalam aplikasi (memori) dan kembali ke data awal saat halaman dimuat ulang. Tidak ada database maupun API.
+Riwayat transaksi masih disimpan di memori dan hilang saat halaman dimuat ulang.
 
 ## Tampilan
 
@@ -43,7 +43,8 @@ Status ditentukan dari hasil klik langsung di browser (Edge, lebar 390 px), baik
 
 ### Batasan yang disengaja
 
-- Data tidak disimpan permanen. Muat ulang halaman mengembalikan data awal dan mengosongkan riwayat.
+- Riwayat transaksi tidak disimpan permanen. Muat ulang halaman mengosongkan riwayat.
+- Saat offline, produk hanya bisa dilihat. Tambah, ubah, hapus, dan checkout ditolak dengan pesan.
 - Menu Logout belum terhubung ke login karena belum ada autentikasi.
 - Mode gelap tidak diingat. Aplikasi selalu mulai dalam mode terang.
 - Belum diuji di perangkat Android atau iOS sungguhan.
@@ -66,6 +67,31 @@ git clone https://github.com/abbyshawty/HMP-Saya-Akan-Lawan-.git
 cd HMP-Saya-Akan-Lawan-/project_uts
 npm install
 ```
+
+## Backend (API produk)
+
+PHP dan MySQL di hosting kelas. Berkasnya ada di folder `backend/`.
+
+1. Buka http://ubaya.fun/phpmyadmin, login dengan akun hosting kelas (`hybrid_NRP`), pilih databasenya, lalu jalankan isi `backend/produk.sql` di tab SQL.
+2. Salin `backend/config.example.php` menjadi `backend/config.php`, lalu isi username, password, dan nama database.
+3. Upload semua berkas `.php` di `backend/` ke `/var/www/html/hybrid/160424142/` lewat WinSCP atau FileZilla (host `103.16.116.155`, port 22, user `hybrid_NRP`).
+4. Buka https://ubaya.fun/hybrid/160424142/products.php. Hasilnya harus berupa JSON berisi 11 produk.
+
+API yang dipakai aplikasi sekarang sudah online, jadi langkah di atas hanya perlu kalau memasang backend sendiri. Kalau memakai akun hosting lain, ganti juga `API_URL` di `project_uts/src/app/services/product.service.ts`.
+
+| Endpoint | Metode | Parameter | Fungsi |
+|---|---|---|---|
+| `products.php` | GET | - | daftar produk |
+| `new_product.php` | POST | nama, kategori, hargaBeli, hargaJual, stok, gambar | tambah |
+| `update_product.php` | POST | id dan semua parameter di atas | ubah |
+| `delete_product.php` | POST | id | hapus |
+| `reduce_stock.php` | POST | items (JSON `[{"id":1,"qty":2}]`) | kurangi stok saat checkout |
+
+## Mode offline
+
+Setiap daftar produk yang berhasil diambil disalin ke IndexedDB (Dexie, database `SimobileDB`). Kalau server tidak bisa dihubungi, aplikasi menampilkan salinan itu beserta pemberitahuan. Saat koneksi kembali, daftar diambil ulang otomatis.
+
+Cara mencoba: buka tab Produk sampai daftar muncul, lalu di DevTools pilih Network > Offline.
 
 ## Menjalankan
 

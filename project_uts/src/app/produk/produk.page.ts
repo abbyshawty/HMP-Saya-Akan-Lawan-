@@ -3,6 +3,7 @@ import { Product, ProductService } from '../services/product.service';
 import { TemaService } from '../services/tema.service';
 import { KeranjangService } from '../services/keranjang.service';
 import { formatRupiah } from '../shared/format';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-produk',
@@ -21,7 +22,9 @@ export class ProdukPage {
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#E7E4D6"/><path d="M30 46 60 32l30 14v32L60 92 30 78z" fill="none" stroke="#5A5D63" stroke-width="3"/><path d="M30 46 60 60l30-14M60 60v32" fill="none" stroke="#5A5D63" stroke-width="3"/></svg>'
     );
 
-  constructor(private productService: ProductService, public temaService: TemaService, private keranjangService: KeranjangService, private cd: ChangeDetectorRef) { }
+  constructor(public productService: ProductService, public temaService: TemaService, private keranjangService: KeranjangService, private cd: ChangeDetectorRef) {
+    productService.berubah.pipe(takeUntilDestroyed()).subscribe(() => cd.markForCheck());
+  }
 
   /** Stok bisa berubah dari tab Keranjang, jadi tampilan diperiksa ulang tiap tab Produk dibuka. */
   ionViewWillEnter() {

@@ -14,6 +14,16 @@
     </ion-toolbar>
   </ion-header>
 
+  <div class="ion-text-center ion-padding" role="status" *ngIf="productService.memuat">
+    <ion-spinner></ion-spinner>
+    <p>Memuat produk...</p>
+  </div>
+
+  <ion-item color="warning" role="alert" *ngIf="productService.offline && !productService.memuat">
+    <ion-label class="ion-text-wrap">Server tidak bisa dihubungi. Menampilkan data produk terakhir yang tersimpan.</ion-label>
+    <ion-button slot="end" color="dark" style="min-height: 44px" (click)="productService.muat()">Coba lagi</ion-button>
+  </ion-item>
+
   <!-- Banner Salam & Ringkasan Toko -->
   <ion-card>
     <ion-card-header>

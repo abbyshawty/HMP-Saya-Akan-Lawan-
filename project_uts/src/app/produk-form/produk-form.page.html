@@ -66,12 +66,12 @@
     </ion-item>
     <p class="pesan-error" role="alert" *ngIf="imageType=='URL' && pesanError('gambar') as pesan">{{ pesan }}</p>
 
-     <ion-button type="submit" expand="block" class="tombol-simpan" [disabled]="mengunggah">
+     <ion-button type="submit" expand="block" class="tombol-simpan" [disabled]="mengunggah || menyimpan || menunggu">
       {{ idUbah !== null ? 'Simpan perubahan' : 'Simpan barang' }}
     </ion-button>
-    <div class="ion-text-center" *ngIf="mengunggah">
+    <div class="ion-text-center" role="status" *ngIf="mengunggah || menyimpan || menunggu">
       <ion-spinner></ion-spinner>
-      <p>Mengunggah foto...</p>
+      <p>{{ mengunggah ? 'Mengunggah foto...' : menyimpan ? 'Menyimpan barang...' : 'Memuat data barang...' }}</p>
     </div>
   </form>
 </ion-content>

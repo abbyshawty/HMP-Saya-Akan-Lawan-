@@ -1,4 +1,10 @@
 import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { firstValueFrom, Subject, timeout } from 'rxjs';
+import { DexieService } from './dexie.service';
+
+/** Folder berisi file PHP di server (lihat folder backend/). */
+export const API_URL = 'https://ubaya.fun/hybrid/160424142/';
 
 export interface Product {
   id: number;
@@ -16,21 +22,41 @@ export interface Product {
 export class ProductService {
   kategori: string[] = ['Sembako', 'Makanan', 'Minuman', 'Kebersihan', 'Lainnya'];
 
-  produk: Product[] = [
-      { id: 1, nama: 'Beras 5kg', kategori: 'Sembako', hargaBeli: 58000, hargaJual: 65000, stok: 20, gambar: '' },
-      { id: 2, nama: 'Minyak Goreng 1L', kategori: 'Sembako', hargaBeli: 14000, hargaJual: 17000, stok: 35, gambar: '' },
-      { id: 3, nama: 'Gula Pasir 1kg', kategori: 'Sembako', hargaBeli: 15000, hargaJual: 18000, stok: 0, gambar: '' },
-      { id: 4, nama: 'Indomie Goreng', kategori: 'Makanan', hargaBeli: 2800, hargaJual: 3500, stok: 100, gambar: '' },
-      { id: 5, nama: 'Teh Botol 450ml', kategori: 'Minuman', hargaBeli: 3500, hargaJual: 5000, stok: 48, gambar: '' },
-      { id: 6, nama: 'Aqua 600ml', kategori: 'Minuman', hargaBeli: 2500, hargaJual: 4000, stok: 60, gambar: '' },
-      { id: 7, nama: 'Sabun Mandi Lifebuoy', kategori: 'Kebersihan', hargaBeli: 3000, hargaJual: 4500, stok: 25, gambar: '' },
-      { id: 8, nama: 'Sampo Sachet', kategori: 'Kebersihan', hargaBeli: 400, hargaJual: 1000, stok: 0, gambar: '' },
-      { id: 9, nama: 'Kopi Kapal Api', kategori: 'Minuman', hargaBeli: 1200, hargaJual: 2000, stok: 80, gambar: '' },
-      { id: 10, nama: 'Telur Ayam 1kg', kategori: 'Sembako', hargaBeli: 26000, hargaJual: 30000, stok: 15, gambar: '' },
-      { id: 11, nama: 'Rokok Surya 12', kategori: 'Lainnya', hargaBeli: 24000, hargaJual: 27000, stok: 12, gambar: '' },
-    ];
+  produk: Product[] = [];
+  memuat = false;
+  /** true berarti daftar yang tampil adalah salinan dari IndexedDB. */
+  offline = false;
+  /** Aplikasi berjalan tanpa zone.js, jadi halaman diberi tahu lewat sini untuk markForCheck(). */
+  readonly berubah = new Subject<void>();
+  /** Selesai setelah pemuatan pertama, dari server maupun dari IndexedDB. */
+  readonly siap: Promise<void>;
 
-  constructor() { }
+  constructor(private http: HttpClient, private dex: DexieService) {
+    this.siap = this.muat();
+    // Sinkron otomatis begitu koneksi kembali.
+    window.addEventListener('online', () => this.muat());
+    window.addEventListener('offline', () => {
+      this.offline = true;
+      this.berubah.next();
+    });
+  }
+
+  /** Ambil dari server dan salin ke IndexedDB. Kalau gagal, pakai salinan terakhir. */
+  async muat(): Promise<void> {
+    this.memuat = true;
+    this.berubah.next();
+    try {
+      this.produk = await firstValueFrom(this.http.get<Product[]>(API_URL + 'products.php').pipe(timeout(10000)));
+      this.offline = false;
+      // Gagal menyalin tidak boleh membuang data yang sudah didapat dari server.
+      await this.dex.simpanProduk(this.produk).catch((e) => console.error('Gagal menyimpan ke IndexedDB', e));
+    } catch {
+      this.offline = true;
+      this.produk = await this.dex.ambilProduk().catch(() => this.produk);
+    }
+    this.memuat = false;
+    this.berubah.next();
+  }
 
   getProducts(): Product[] {
     return this.produk;
@@ -41,7 +67,7 @@ export class ProductService {
   }
 
   getTotalProduk(): number {
-  return this.produk.length;
+    return this.produk.length;
   }
 
   cariProduk(keyword: string) {
@@ -52,27 +78,44 @@ export class ProductService {
     );
   }
 
-  tambah(data: Omit<Product, 'id'>): Product {
-    const id = this.produk.reduce((terbesar, p) => Math.max(terbesar, p.id), 0) + 1;
-    const baru: Product = { id, ...data };
-    this.produk.push(baru);
-    return baru;
+  tambah(data: Omit<Product, 'id'>): Promise<void> {
+    return this.kirim('new_product.php', { ...data });
   }
 
-  /** Objek lama diubah di tempat, jadi daftar yang sudah memegangnya ikut berubah. */
-  ubah(id: number, data: Omit<Product, 'id'>): boolean {
-    const ada = this.getProductById(id);
-    if (!ada) {
-      return false;
-    }
-    Object.assign(ada, data);
-    return true;
+  ubah(id: number, data: Omit<Product, 'id'>): Promise<void> {
+    return this.kirim('update_product.php', { id, ...data });
   }
 
-  kurangiStok(id: number, qty: number): void {
-    const p = this.getProductById(id);
-    if (p) {
-      p.stok = Math.max(0, p.stok - qty);
+  hapus(id: number): Promise<void> {
+    return this.kirim('delete_product.php', { id });
+  }
+
+  /** Satu permintaan untuk semua barang, supaya stok tidak berkurang sebagian saja kalau gagal. */
+  kurangiStok(items: { id: number; qty: number }[]): Promise<void> {
+    return this.kirim('reduce_stock.php', { items: JSON.stringify(items) });
+  }
+
+  /** POST ke server, lalu muat ulang daftar. Melempar Error berisi pesan yang bisa ditampilkan. */
+  private async kirim(file: string, data: Record<string, string | number>): Promise<void> {
+    if (!navigator.onLine) {
+      throw new Error('Tidak ada koneksi internet. Perubahan belum disimpan, coba lagi saat online.');
     }
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    for (const [kunci, nilai] of Object.entries(data)) {
+      body.set(kunci, String(nilai));
+    }
+    let jawaban: { result: string; message?: string };
+    try {
+      jawaban = await firstValueFrom(
+        this.http.post<{ result: string; message?: string }>(API_URL + file, body.toString(), { headers }).pipe(timeout(10000))
+      );
+    } catch {
+      throw new Error('Server tidak bisa dihubungi. Periksa koneksi lalu coba lagi.');
+    }
+    if (jawaban.result !== 'success') {
+      throw new Error(jawaban.message ?? 'Server menolak data.');
+    }
+    await this.muat();
   }
 }
