@@ -13,6 +13,16 @@
 </ion-header>
 
 <ion-content>
+  <div class="ion-text-center ion-padding" role="status" *ngIf="productService.memuat">
+    <ion-spinner></ion-spinner>
+    <p>Memuat produk...</p>
+  </div>
+
+  <ion-item color="warning" role="alert" *ngIf="productService.offline && !productService.memuat">
+    <ion-label class="ion-text-wrap">Server tidak bisa dihubungi. Menampilkan data produk terakhir yang tersimpan.</ion-label>
+    <ion-button slot="end" color="dark" style="min-height: 44px" (click)="productService.muat()">Coba lagi</ion-button>
+  </ion-item>
+
   <ion-list>
     <ion-item>
       <ion-input
@@ -39,8 +49,8 @@
       <ion-button slot="end" class="tombol-tambah" [disabled]="p.stok === 0" (click)="tambahKeKeranjang(p)">Tambah</ion-button>
     </ion-item>
 
-    <ion-item *ngIf="produk.length == 0">
-      <ion-label>Produk tidak ditemukan.</ion-label>
+    <ion-item *ngIf="produk.length == 0 && !productService.memuat">
+      <ion-label class="ion-text-wrap">{{ keyword ? 'Produk tidak ditemukan.' : productService.offline ? 'Belum ada data tersimpan di perangkat ini. Sambungkan internet sekali untuk memuat produk.' : 'Belum ada produk.' }}</ion-label>
     </ion-item>
   </ion-list>
 

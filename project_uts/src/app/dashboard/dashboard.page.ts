@@ -2,6 +2,7 @@ import { Component, ChangeDetectorRef } from '@angular/core';
 import { ProductService } from '../services/product.service';
 import { TransactionService } from '../services/transaction.service';
 import { formatRupiah } from '../shared/format';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-dashboard',
@@ -13,10 +14,12 @@ export class DashboardPage {
   rp = formatRupiah;
 
   constructor(
-    private productService: ProductService,
+    public productService: ProductService,
     private transactionService: TransactionService,
     private cd: ChangeDetectorRef
-  ) {}
+  ) {
+    productService.berubah.pipe(takeUntilDestroyed()).subscribe(() => cd.markForCheck());
+  }
 
   ionViewWillEnter() {
     this.cd.detectChanges();
