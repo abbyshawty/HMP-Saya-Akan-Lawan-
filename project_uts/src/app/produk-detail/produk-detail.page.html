@@ -43,13 +43,21 @@
         {{ produk.stok === 0 ? 'Stok habis, belum bisa dijual' : 'Tambah ke keranjang' }}
       </ion-button>
       <ion-button expand="block" fill="outline" class="tombol" [routerLink]="['/produk-form', produk.id]">Ubah barang</ion-button>
+      <ion-button expand="block" fill="outline" color="danger" class="tombol" [disabled]="menghapus" (click)="hapus()">
+        <ion-spinner *ngIf="menghapus" slot="start"></ion-spinner>
+        {{ menghapus ? 'Menghapus...' : 'Hapus barang' }}
+      </ion-button>
 
       <p class="pesan" role="status" *ngIf="pesan">{{ pesan }}</p>
     </div>
   </ng-container>
 
   <ng-template #tidakAda>
-    <div class="keadaan">
+    <div class="ion-text-center" role="status" *ngIf="productService.memuat">
+      <ion-spinner></ion-spinner>
+      <p>Memuat produk...</p>
+    </div>
+    <div class="keadaan" *ngIf="!productService.memuat">
       <h2>Barang tidak ditemukan</h2>
       <p>Barang ini tidak ada di daftar. Mungkin alamatnya salah.</p>
       <ion-button routerLink="/produk" routerDirection="back">Kembali ke daftar produk</ion-button>

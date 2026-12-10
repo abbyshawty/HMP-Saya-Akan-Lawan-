@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Product, ProductService } from '../services/product.service';
 import { KeranjangService } from '../services/keranjang.service';
 import { AnimasiService } from '../services/animasi.service';
@@ -12,22 +13,32 @@ import { formatRupiah, GAMBAR_BAWAAN } from '../shared/format';
   standalone: false,
 })
 export class ProdukDetailPage implements OnInit {
-  produk: Product | undefined;
+  idProduk = 0;
+  menghapus = false;
   pesan = '';
   fotoBawaan = GAMBAR_BAWAAN;
   rp = formatRupiah;
 
   constructor(
     private route: ActivatedRoute,
-    private productService: ProductService,
+    public productService: ProductService,
     private keranjangService: KeranjangService,
-    private animasiService: AnimasiService
-  ) {}
+    private animasiService: AnimasiService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) {
+    productService.berubah.pipe(takeUntilDestroyed()).subscribe(() => cdr.markForCheck());
+  }
+
+  /** Dibaca dari service tiap kali, jadi ikut berubah setelah data dimuat atau diubah. */
+  get produk(): Product | undefined {
+    return this.productService.getProductById(this.idProduk);
+  }
 
   ngOnInit(): void {
     // Parameter :id dari URL /produk/:id. Memakai subscribe supaya halaman ikut berubah kalau id berubah.
     this.route.params.subscribe((params) => {
-      this.produk = this.productService.getProductById(Number(params['id']));
+      this.idProduk = Number(params['id']);
       this.pesan = '';
     });
   }
@@ -55,6 +66,24 @@ export class ProdukDetailPage implements OnInit {
     } else {
       this.pesan = 'Stok ' + p.nama + ' habis.';
     }
+  }
+
+  async hapus(): Promise<void> {
+    const p = this.produk;
+    if (!p || !confirm('Hapus ' + p.nama + ' dari daftar produk?')) {
+      return;
+    }
+    this.menghapus = true;
+    this.cdr.markForCheck();
+    try {
+      await this.productService.hapus(p.id);
+      this.keranjangService.hapus(p.id);
+      this.router.navigate(['/produk']);
+    } catch (e) {
+      alert((e as Error).message);
+    }
+    this.menghapus = false;
+    this.cdr.markForCheck();
   }
 
   /** Foto yang gagal dimuat diganti gambar bawaan. */
