@@ -13,6 +13,7 @@ import { formatRupiah } from '../shared/format';
 })
 export class CartPage {
   rp = formatRupiah;
+  memproses = false;
 
   constructor(
     private animationCtrl: AnimationController,
@@ -59,19 +60,35 @@ export class CartPage {
     }
 
     // Map ItemKeranjang ke format yang dibutuhkan TransactionService
-    const itemsForTransaction = this.cartItems.map(item => {
-      // Kurangi stok produk secara real-time
-      this.productService.kurangiStok(item.id, item.qty);
-      return {
-        id: item.id,
-        nama: item.nama,
-        harga: item.harga,
-        qty: item.qty,
-      };
-    });
-    
-    this.transactionService.addTransaction(itemsForTransaction, this.totalHarga);
+    const itemsForTransaction = this.cartItems.map(item => ({
+      id: item.id,
+      nama: item.nama,
+      harga: item.harga,
+      qty: item.qty,
+    }));
+    const total = this.totalHarga;
+
+    // Stok dikurangi di server dulu. Kalau gagal, keranjang dibiarkan utuh.
+    this.memproses = true;
+    this.cd.markForCheck();
+    try {
+      await this.productService.kurangiStok(itemsForTransaction.map(({ id, qty }) => ({ id, qty })));
+    } catch (e) {
+      const gagal = await this.alertController.create({
+        header: 'Checkout Gagal',
+        message: (e as Error).message,
+        buttons: ['OK'],
+      });
+      await gagal.present();
+      return;
+    } finally {
+      this.memproses = false;
+      this.cd.markForCheck();
+    }
+
+    this.transactionService.addTransaction(itemsForTransaction, total);
     this.keranjangService.kosongkan();
+    this.cd.markForCheck();
 
     const alert = await this.alertController.create({
       header: 'Checkout Berhasil!',

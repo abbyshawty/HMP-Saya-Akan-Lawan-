@@ -42,8 +42,9 @@
       <h3><strong>Total Pembayaran:</strong></h3>
       <h2 style="color: var(--ion-color-primary);">{{ rp(totalHarga) }}</h2>
       
-      <ion-button expand="block" color="success" class="ion-margin-top" (click)="checkout()">
-        Konfirmasi Transaksi
+      <ion-button expand="block" color="success" class="ion-margin-top" [disabled]="memproses" (click)="checkout()">
+        <ion-spinner *ngIf="memproses" slot="start"></ion-spinner>
+        {{ memproses ? 'Menyimpan...' : 'Konfirmasi Transaksi' }}
       </ion-button>
     </ion-card-content>
   </ion-card>
