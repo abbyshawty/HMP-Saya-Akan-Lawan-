@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { Transaction, TransactionService } from '../services/transaction.service';
+import { TransaksiRingkas, TransactionService } from '../services/transaction.service';
 import { formatRupiah } from '../shared/format';
 
 @Component({
@@ -8,19 +8,28 @@ import { formatRupiah } from '../shared/format';
   styleUrls: ['./transaksi.page.scss'],
   standalone: false,
 })
-export class TransaksiPage implements OnInit {
-  daftar: Transaction[] = [];
+export class TransaksiPage {
+  daftar: TransaksiRingkas[] = [];
+  error = '';
   rp = formatRupiah;
-
 
   constructor(private transactionService: TransactionService, private cd: ChangeDetectorRef) { }
 
-  ngOnInit() {
-    this.daftar = this.transactionService.getTransactions();
+  ionViewWillEnter(): void {
+    this.muat();
   }
 
-  ionViewWillEnter(): void {
-    this.daftar = this.transactionService.getTransactions().slice().reverse();
-    this.cd.detectChanges();
+  muat(): void {
+    this.error = '';
+    this.transactionService.transaksiList().subscribe({
+      next: (data) => {
+        this.daftar = data;
+        this.cd.markForCheck();
+      },
+      error: () => {
+        this.error = 'Gagal memuat riwayat transaksi. Periksa koneksi internet, lalu coba lagi.';
+        this.cd.markForCheck();
+      },
+    });
   }
 }

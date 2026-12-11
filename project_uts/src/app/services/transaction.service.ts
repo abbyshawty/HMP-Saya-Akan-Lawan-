@@ -1,4 +1,7 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { API_URL } from './product.service';
 
 export interface ItemTransaksi {
   id: number;
@@ -6,6 +9,10 @@ export interface ItemTransaksi {
   harga: number;
   qty: number;
 }
+
+export interface Pelanggan { id: number; nama: string; telepon: string; alamat: string; }
+export interface TransaksiRingkas { id: number; tanggal: string; total: number; }
+export interface TransaksiDetail { id: number; tanggal: string; total: number; pelanggan: Pelanggan; items: ItemTransaksi[]; }
 
 export interface Transaction {
   id: number;
@@ -20,7 +27,7 @@ export interface Transaction {
 export class TransactionService {
   private transactions: Transaction[] = [];
 
-  constructor() { }
+  constructor(private http: HttpClient) { }
 
   getTransactions(): Transaction[] {
     return this.transactions;
@@ -67,5 +74,13 @@ export class TransactionService {
       }
     }
     return terlaris;
+  }
+
+  transaksiList(): Observable<any> {
+    return this.http.get(API_URL + 'transaksi.php');
+  }
+
+  transaksiDetail(id: number): Observable<any> {
+    return this.http.get(API_URL + 'transaksi_detail.php?id=' + id);
   }
 }
