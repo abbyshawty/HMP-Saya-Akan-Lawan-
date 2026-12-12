@@ -1,5 +1,5 @@
 <ion-app>
-  <ion-menu contentId="main-content">
+  <ion-menu *ngIf="!fallbackOffline" contentId="main-content">
     <ion-header>
       <ion-toolbar>
         <ion-title>SIMOBILE</ion-title>
@@ -31,5 +31,15 @@
     </ion-content>
   </ion-menu>
 
-  <ion-router-outlet id="main-content"></ion-router-outlet>
+  <ion-router-outlet *ngIf="!fallbackOffline" id="main-content"></ion-router-outlet>
+
+  <ion-content *ngIf="fallbackOffline" class="ion-padding">
+    <div class="ion-text-center ion-padding">
+      <ion-icon name="cloud-offline-outline" style="font-size: 72px"></ion-icon>
+      <h2>Tidak ada koneksi internet</h2>
+      <p>Kamu tetap bisa memakai aplikasi dalam mode offline. Data akan diperbarui otomatis begitu internet tersambung
+        kembali.</p>
+      <ion-button (click)="masukModeOffline()">Masuk mode offline</ion-button>
+    </div>
+  </ion-content>
 </ion-app>
