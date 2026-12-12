@@ -14,7 +14,7 @@
     </ion-toolbar>
   </ion-header>
 
- 
+
   <div *ngIf="cartItems.length === 0" class="ion-text-center ion-padding">
     <p>Keranjang kamu masih kosong.</p>
   </div>
@@ -27,7 +27,7 @@
 
     <ion-card-content>
       <p>Subtotal: <strong>{{ rp(item.harga * item.qty) }}</strong></p>
-      
+
       <div class="ion-margin-top ion-text-end">
         <ion-button size="small" fill="outline" (click)="kurangQty(item)">-</ion-button>
         <span style="margin: 0 12px; font-weight: bold;">{{ item.qty }}</span>
@@ -36,12 +36,19 @@
     </ion-card-content>
   </ion-card>
 
+  <ion-card *ngIf="cartItems.length > 0">
+    <ion-card-content>
+      <ion-select label="Pelanggan" placeholder="Pilih pelanggan" [(ngModel)]="pelangganId">
+        <ion-select-option *ngFor="let p of daftarPelanggan" [value]="p.id">{{ p.nama }}</ion-select-option>
+      </ion-select>
+    </ion-card-content>
+  </ion-card>
 
   <ion-card *ngIf="cartItems.length > 0">
     <ion-card-content>
       <h3><strong>Total Pembayaran:</strong></h3>
       <h2 style="color: var(--ion-color-primary);">{{ rp(totalHarga) }}</h2>
-      
+
       <ion-button expand="block" color="success" class="ion-margin-top" [disabled]="memproses" (click)="checkout()">
         <ion-spinner *ngIf="memproses" slot="start"></ion-spinner>
         {{ memproses ? 'Menyimpan...' : 'Konfirmasi Transaksi' }}

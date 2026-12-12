@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from './product.service';
 
@@ -82,5 +82,18 @@ export class TransactionService {
 
   transaksiDetail(id: number): Observable<any> {
     return this.http.get(API_URL + 'transaksi_detail.php?id=' + id);
+  }
+
+  pelangganList(): Observable<any> {
+    return this.http.get(API_URL + 'pelanggan.php');
+  }
+
+  simpanTransaksi(pelangganId: number, total: number, items: ItemTransaksi[]): Observable<any> {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    body.set('pelanggan_id', pelangganId.toString());
+    body.set('total', total.toString());
+    body.set('items', JSON.stringify(items));
+    return this.http.post(API_URL + 'new_transaksi.php', body.toString(), { headers });
   }
 }

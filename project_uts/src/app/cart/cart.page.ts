@@ -14,6 +14,8 @@ import { formatRupiah } from '../shared/format';
 export class CartPage {
   rp = formatRupiah;
   memproses = false;
+  daftarPelanggan: any[] = [];
+  pelangganId = 0;
 
   constructor(
     private animationCtrl: AnimationController,
@@ -22,9 +24,13 @@ export class CartPage {
     private transactionService: TransactionService,
     private productService: ProductService,
     private cd: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ionViewWillEnter() {
+    this.transactionService.pelangganList().subscribe({
+      next: (data) => { this.daftarPelanggan = data; this.cd.markForCheck(); },
+      error: () => { this.daftarPelanggan = []; this.cd.markForCheck(); }
+    })
     this.cd.detectChanges();
   }
 
@@ -58,6 +64,16 @@ export class CartPage {
       await alert.present();
       return;
     }
+    if (this.pelangganId === 0) {
+      const a = await this.alertController.create({
+        header: 'Pelanggan belum dipilih.',
+        message: 'Silahkan pilih pelanggan sebelum konfirmasi.',
+        buttons: ['OK'],
+      });
+      await a.present();
+      return;
+    }
+
 
     // Map ItemKeranjang ke format yang dibutuhkan TransactionService
     const itemsForTransaction = this.cartItems.map(item => ({
@@ -87,6 +103,16 @@ export class CartPage {
     }
 
     this.transactionService.addTransaction(itemsForTransaction, total);
+    this.transactionService.simpanTransaksi(this.pelangganId, total, itemsForTransaction).subscribe({
+      next: (data) => {
+        if (data.result !== 'success') {
+          this.alertController.create({ header: 'Transaksi gagal disimpan', message: data.message, buttons: ['OK'] }).then(a => a.present());
+        }
+      },
+      error: () => {
+        this.alertController.create({ header: 'Transaksi gagal disimpan', message: 'Server tidak bisa dihubungi.', buttons: ['OK'] }).then(a => a.present());
+      },
+    });
     this.keranjangService.kosongkan();
     this.cd.markForCheck();
 
