@@ -15,6 +15,16 @@
   </ion-header>
 
 
+  <ion-card color="warning" role="alert" *ngIf="tertunda">
+    <ion-card-content>
+      <p>Transaksi {{ rp(tertunda.total) }} belum tersimpan di server.</p>
+      <ion-button expand="block" color="dark" [disabled]="memproses" (click)="kirimUlang()">
+        <ion-spinner *ngIf="memproses" slot="start"></ion-spinner>
+        {{ memproses ? 'Mengirim...' : 'Kirim ulang' }}
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
   <div *ngIf="cartItems.length === 0" class="ion-text-center ion-padding">
     <p>Keranjang kamu masih kosong.</p>
   </div>
@@ -41,6 +51,14 @@
       <ion-select label="Pelanggan" placeholder="Pilih pelanggan" [(ngModel)]="pelangganId">
         <ion-select-option *ngFor="let p of daftarPelanggan" [value]="p.id">{{ p.nama }}</ion-select-option>
       </ion-select>
+      <div class="ion-text-center" role="status" *ngIf="memuatPelanggan">
+        <ion-spinner></ion-spinner>
+        <p>Memuat pelanggan...</p>
+      </div>
+      <div role="alert" *ngIf="errorPelanggan">
+        <ion-text color="danger"><p>{{ errorPelanggan }}</p></ion-text>
+        <ion-button fill="outline" (click)="muatPelanggan()">Coba lagi</ion-button>
+      </div>
     </ion-card-content>
   </ion-card>
 
@@ -49,7 +67,7 @@
       <h3><strong>Total Pembayaran:</strong></h3>
       <h2 style="color: var(--ion-color-primary);">{{ rp(totalHarga) }}</h2>
 
-      <ion-button expand="block" color="success" class="ion-margin-top" [disabled]="memproses" (click)="checkout()">
+      <ion-button expand="block" color="success" class="ion-margin-top" [disabled]="memproses || !!tertunda" (click)="checkout()">
         <ion-spinner *ngIf="memproses" slot="start"></ion-spinner>
         {{ memproses ? 'Menyimpan...' : 'Konfirmasi Transaksi' }}
       </ion-button>

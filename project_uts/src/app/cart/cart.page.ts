@@ -1,9 +1,12 @@
 import { Component, ChangeDetectorRef } from '@angular/core';
 import { AnimationController, AlertController } from '@ionic/angular';
 import { KeranjangService, ItemKeranjang } from '../services/keranjang.service';
-import { TransactionService } from '../services/transaction.service';
+import { ItemTransaksi, TransactionService } from '../services/transaction.service';
 import { ProductService } from '../services/product.service';
 import { formatRupiah } from '../shared/format';
+import { firstValueFrom, timeout } from 'rxjs';
+
+const KUNCI_TERTUNDA = 'app_transaksi_tertunda';
 
 @Component({
   selector: 'app-cart',
@@ -16,6 +19,10 @@ export class CartPage {
   memproses = false;
   daftarPelanggan: any[] = [];
   pelangganId = 0;
+  memuatPelanggan = false;
+  errorPelanggan = '';
+  tertunda: { pelangganId: number; total: number; items: ItemTransaksi[] } | null =
+    JSON.parse(localStorage.getItem(KUNCI_TERTUNDA) ?? 'null');
 
   constructor(
     private animationCtrl: AnimationController,
@@ -27,11 +34,26 @@ export class CartPage {
   ) { }
 
   ionViewWillEnter() {
-    this.transactionService.pelangganList().subscribe({
-      next: (data) => { this.daftarPelanggan = data; this.cd.markForCheck(); },
-      error: () => { this.daftarPelanggan = []; this.cd.markForCheck(); }
-    })
+    this.muatPelanggan();
     this.cd.detectChanges();
+  }
+
+  muatPelanggan(): void {
+    this.memuatPelanggan = true;
+    this.errorPelanggan = '';
+    this.cd.markForCheck();
+    this.transactionService.pelangganList().pipe(timeout(10000)).subscribe({
+      next: (data) => {
+        this.daftarPelanggan = data;
+        this.memuatPelanggan = false;
+        this.cd.markForCheck();
+      },
+      error: () => {
+        this.errorPelanggan = 'Gagal memuat daftar pelanggan. Periksa koneksi internet, lalu coba lagi.';
+        this.memuatPelanggan = false;
+        this.cd.markForCheck();
+      },
+    });
   }
 
   ionViewDidEnter() {
@@ -55,6 +77,18 @@ export class CartPage {
   }
 
   async checkout() {
+    if (this.memproses) {
+      return;
+    }
+    if (this.tertunda) {
+      const a = await this.alertController.create({
+        header: 'Ada transaksi tertunda',
+        message: 'Kirim ulang transaksi sebelumnya dulu.',
+        buttons: ['OK'],
+      });
+      await a.present();
+      return;
+    }
     if (this.cartItems.length === 0) {
       const alert = await this.alertController.create({
         header: 'Keranjang Kosong',
@@ -103,24 +137,39 @@ export class CartPage {
     }
 
     this.transactionService.addTransaction(itemsForTransaction, total);
-    this.transactionService.simpanTransaksi(this.pelangganId, total, itemsForTransaction).subscribe({
-      next: (data) => {
-        if (data.result !== 'success') {
-          this.alertController.create({ header: 'Transaksi gagal disimpan', message: data.message, buttons: ['OK'] }).then(a => a.present());
-        }
-      },
-      error: () => {
-        this.alertController.create({ header: 'Transaksi gagal disimpan', message: 'Server tidak bisa dihubungi.', buttons: ['OK'] }).then(a => a.present());
-      },
-    });
+    // Stok sudah berkurang, jadi transaksinya dicatat dulu di perangkat sampai server menerimanya.
+    this.tertunda = { pelangganId: this.pelangganId, total, items: itemsForTransaction };
+    localStorage.setItem(KUNCI_TERTUNDA, JSON.stringify(this.tertunda));
     this.keranjangService.kosongkan();
-    this.cd.markForCheck();
+    await this.kirimUlang();
+  }
 
-    const alert = await this.alertController.create({
-      header: 'Checkout Berhasil!',
-      message: 'Transaksi Anda telah disimpan.',
-      buttons: ['OK'],
-    });
+  /** Mengirim transaksi yang belum tersimpan. Stok tidak dikurangi lagi. */
+  async kirimUlang(): Promise<void> {
+    const t = this.tertunda;
+    if (!t) {
+      return;
+    }
+    this.memproses = true;
+    this.cd.markForCheck();
+    let header = 'Checkout Berhasil!';
+    let message = 'Transaksi Anda telah disimpan.';
+    try {
+      const jawaban = await firstValueFrom(
+        this.transactionService.simpanTransaksi(t.pelangganId, t.total, t.items).pipe(timeout(10000))
+      );
+      if (jawaban.result !== 'success') {
+        throw new Error(jawaban.message);
+      }
+      this.tertunda = null;
+      localStorage.removeItem(KUNCI_TERTUNDA);
+    } catch {
+      header = 'Transaksi belum tersimpan';
+      message = 'Stok sudah dikurangi, tetapi transaksi belum diterima server. Tekan "Kirim ulang" di Keranjang saat koneksi baik.';
+    }
+    this.memproses = false;
+    this.cd.markForCheck();
+    const alert = await this.alertController.create({ header, message, buttons: ['OK'] });
     await alert.present();
   }
 

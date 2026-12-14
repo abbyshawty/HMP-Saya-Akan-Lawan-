@@ -26,6 +26,8 @@ export class ProdukFormPage implements OnInit {
   menyimpan = false;
   /** true selama data barang yang mau diubah belum tersedia, supaya tidak tersimpan sebagai barang baru. */
   menunggu = false;
+  /** Data barang persis seperti saat dimuat ke form. */
+  private asal?: Product;
 
   private pesanPerKolom: Record<NamaKolom, Record<string, string>> = {
     nama: { required: 'Nama barang wajib diisi.' },
@@ -83,17 +85,31 @@ export class ProdukFormPage implements OnInit {
         this.tidakDitemukan = true;
         return;
       }
-      this.idUbah = produk.id;
-      this.form.patchValue({
-        nama: produk.nama,
-        kategori: produk.kategori,
-        hargaBeli: String(produk.hargaBeli),
-        hargaJual: String(produk.hargaJual),
-        stok: String(produk.stok),
-        gambar: produk.gambar,
-      });
-      this.cdr.markForCheck();
+      this.isiForm(produk);
     });
+  }
+
+  private isiForm(produk: Product): void {
+    this.idUbah = produk.id;
+    this.asal = { ...produk };
+    this.form.patchValue({
+      nama: produk.nama,
+      kategori: produk.kategori,
+      hargaBeli: String(produk.hargaBeli),
+      hargaJual: String(produk.hargaJual),
+      stok: String(produk.stok),
+      gambar: produk.gambar,
+    });
+    this.cdr.markForCheck();
+  }
+
+  /** Setelah gagal menyimpan: kalau datanya ternyata sudah berubah di server, tampilkan yang terbaru. */
+  private async muatUlangJikaBerubah(): Promise<void> {
+    await this.productService.muat();
+    const baru = this.productService.getProductById(this.idUbah!);
+    if (baru && JSON.stringify(baru) !== JSON.stringify(this.asal)) {
+      this.isiForm(baru);
+    }
   }
 
   /** Pesan hanya muncul untuk kolom yang sudah disentuh dan salah, supaya kolom lain tidak ikut dimarahi. */
@@ -167,12 +183,15 @@ export class ProdukFormPage implements OnInit {
     this.cdr.markForCheck();
     try {
       if (this.idUbah !== null) {
-        await this.productService.ubah(this.idUbah, data);
+        await this.productService.ubah(this.idUbah, data, this.asal);
       } else {
         await this.productService.tambah(data);
       }
       this.router.navigate(['/produk']);
     } catch (e) {
+      if (this.idUbah !== null) {
+        await this.muatUlangJikaBerubah();
+      }
       alert((e as Error).message);
     }
     this.menyimpan = false;

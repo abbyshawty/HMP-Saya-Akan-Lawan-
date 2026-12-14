@@ -127,4 +127,16 @@ describe('ProductService', () => {
     http.expectOne(API_URL + 'products.php').flush([beras]);
     await janji;
   });
+
+  it('mengirim data lama saat mengubah supaya server bisa menolak data usang', async () => {
+    await muatAwal();
+    const { id, ...data } = beras;
+    const janji = service.ubah(1, { ...data, stok: 25 }, beras);
+    const post = http.expectOne(API_URL + 'update_product.php');
+    expect(JSON.parse(new URLSearchParams(post.request.body).get('lama')!)).toEqual(beras);
+    post.flush({ result: 'success' });
+    await jeda();
+    http.expectOne(API_URL + 'products.php').flush([beras]);
+    await janji;
+  });
 });

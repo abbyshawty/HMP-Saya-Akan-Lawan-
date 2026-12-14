@@ -40,6 +40,12 @@ export class ProdukPage {
     return this.productService.cariProduk(this.keyword);
   }
 
+  /** Tarik daftar ke bawah untuk mengambil data terbaru, misalnya perubahan dari cabang lain. */
+  async segarkan(event: any): Promise<void> {
+    await this.productService.muat();
+    event.target.complete();
+  }
+
   /** Foto yang gagal dimuat diganti gambar bawaan. */
   gantiKeBawaan(event: Event): void {
     (event.target as HTMLImageElement).src = this.fotoBawaan;

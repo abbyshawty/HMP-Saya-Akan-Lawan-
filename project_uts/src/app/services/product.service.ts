@@ -82,8 +82,9 @@ export class ProductService {
     return this.kirim('new_product.php', { ...data });
   }
 
-  ubah(id: number, data: Omit<Product, 'id'>): Promise<void> {
-    return this.kirim('update_product.php', { id, ...data });
+  /** lama = data saat form dibuka. Server menolak kalau datanya sudah diubah dari tempat lain. */
+  ubah(id: number, data: Omit<Product, 'id'>, lama?: Product): Promise<void> {
+    return this.kirim('update_product.php', { id, ...data, ...(lama && { lama: JSON.stringify(lama) }) });
   }
 
   hapus(id: number): Promise<void> {
