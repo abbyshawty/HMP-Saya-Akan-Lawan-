@@ -5,6 +5,9 @@
     </ion-buttons>
     <ion-title>Produk</ion-title>
     <ion-buttons slot="end">
+      <ion-button (click)="productService.muat()" [disabled]="productService.memuat" aria-label="Muat ulang daftar produk">
+        <ion-icon slot="icon-only" name="refresh"></ion-icon>
+      </ion-button>
       <ion-button (click)="temaService.balik()" [attr.aria-label]="temaService.gelap ? 'Pakai mode terang' : 'Pakai mode gelap'">
         <ion-icon slot="icon-only" [name]="temaService.gelap ? 'sunny' : 'moon'"></ion-icon>
       </ion-button>
@@ -13,6 +16,10 @@
 </ion-header>
 
 <ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="segarkan($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
   <div class="ion-text-center ion-padding" role="status" *ngIf="productService.memuat">
     <ion-spinner></ion-spinner>
     <p>Memuat produk...</p>
