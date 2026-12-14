@@ -1,17 +1,40 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormBuilder } from '@angular/forms';
+import { of } from 'rxjs';
 import { ProdukFormPage } from './produk-form.page';
 
-describe('ProdukFormPage', () => {
-  let component: ProdukFormPage;
-  let fixture: ComponentFixture<ProdukFormPage>;
+const beras = { id: 1, nama: 'Beras 5kg', kategori: 'Sembako', hargaBeli: 58000, hargaJual: 65000, stok: 20, gambar: '' };
+const jeda = () => new Promise((r) => setTimeout(r));
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(ProdukFormPage);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
+describe('ProdukFormPage: data diubah dari tempat lain', () => {
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('mengisi ulang form dengan data terbaru saat server menolak perubahan', async () => {
+    const pesan: string[] = [];
+    vi.stubGlobal('alert', (m: string) => pesan.push(m));
+    let diServer = { ...beras };
+    const service = {
+      siap: Promise.resolve(),
+      getProductById: () => diServer,
+      muat: async () => {},
+      ubah: vi.fn(async () => {
+        diServer = { ...beras, stok: 12 };
+        throw new Error('Data sudah berubah');
+      }),
+    };
+    const router = { navigate: vi.fn() };
+    const page = new ProdukFormPage(
+      new FormBuilder(), { params: of({ id: '1' }) } as any, router as any, service as any,
+      {} as any, {} as any, { markForCheck() {} } as any
+    );
+    page.ngOnInit();
+    await jeda();
+    page.form.patchValue({ nama: 'Beras Premium' });
+    page.simpan();
+    await jeda();
+
+    expect(service.ubah).toHaveBeenCalledWith(1, expect.objectContaining({ nama: 'Beras Premium' }), beras);
+    expect(page.form.getRawValue().stok).toBe('12');
+    expect(pesan[0]).toContain('Data sudah berubah');
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });
