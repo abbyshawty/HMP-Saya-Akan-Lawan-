@@ -1,0 +1,42 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Peta Cabang</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div #peta class="peta" role="application" aria-label="Peta lokasi cabang toko"></div>
+
+  <ion-item color="warning" role="status" *ngIf="petaGagal">
+    <ion-label class="ion-text-wrap">Gambar peta tidak bisa dimuat. Daftar cabang di bawah tetap bisa dibaca.</ion-label>
+  </ion-item>
+
+  <ion-item color="warning" role="status" *ngIf="dariSalinan">
+    <ion-label class="ion-text-wrap">Server tidak bisa dihubungi. Menampilkan data cabang terakhir yang tersimpan.</ion-label>
+    <ion-button slot="end" color="dark" style="min-height: 44px" (click)="muat()">Coba lagi</ion-button>
+  </ion-item>
+
+  <div class="ion-text-center ion-padding" role="status" *ngIf="memuat">
+    <ion-spinner></ion-spinner>
+    <p>Memuat data cabang...</p>
+  </div>
+
+  <div class="ion-text-center ion-padding" role="alert" *ngIf="error">
+    <ion-text color="danger"><p>{{ error }}</p></ion-text>
+    <ion-button (click)="muat()">Coba lagi</ion-button>
+  </div>
+
+  <ion-list *ngIf="daftar.length > 0">
+    <ion-item *ngFor="let c of daftar" button detail="false" (click)="fokus(c)">
+      <ion-icon name="location-outline" slot="start"></ion-icon>
+      <ion-label class="ion-text-wrap">
+        <h2>{{ c.nama }}</h2>
+        <p>{{ c.alamat }}</p>
+        <p>Jam operasional: {{ c.jamOperasional }}</p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+</ion-content>

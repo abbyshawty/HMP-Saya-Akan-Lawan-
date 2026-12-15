@@ -1,0 +1,6 @@
+/* Leaflet butuh tinggi yang pasti, kalau tidak petanya tidak terlihat. */
+.peta {
+  height: 45vh;
+  min-height: 280px;
+  width: 100%;
+}
