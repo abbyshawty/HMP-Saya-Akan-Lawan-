@@ -9,11 +9,16 @@
 </ion-header>
 
 <ion-content>
+  <div class="ion-text-center ion-padding" role="status" *ngIf="memuat">
+    <ion-spinner></ion-spinner>
+    <p>Memuat riwayat transaksi...</p>
+  </div>
+
   <ion-list>
     <ion-item *ngFor="let t of daftar" [routerLink]="['/transaksi', t.id]">
       <ion-label>
         <h2>Transaksi #{{ t.id }}</h2>
-        <p>{{ t.tanggal | date:'dd MMM yyyy, HH:mm' }}</p>
+        <p>{{ t.pelanggan }} &middot; {{ t.tanggal | date:'dd MMM yyyy, HH:mm' }}</p>
       </ion-label>
       <ion-note slot="end">{{ rp(t.total) }}</ion-note>
     </ion-item>
@@ -23,7 +28,7 @@
       <ion-button slot="end" (click)="muat()">Coba lagi</ion-button>
     </ion-item>
 
-    <ion-item *ngIf="!error && daftar.length === 0">
+    <ion-item *ngIf="!error && !memuat && daftar.length === 0">
       <ion-label>Belum ada transaksi.</ion-label>
     </ion-item>
   </ion-list>

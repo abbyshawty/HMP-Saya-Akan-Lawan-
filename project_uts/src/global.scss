@@ -33,6 +33,9 @@
  */
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
+/* Gaya dasar peta Leaflet (marker, popup, tombol zoom). */
+@import "leaflet/dist/leaflet.css";
+
 /* Mode gelap dinyalakan lewat kelas .ion-palette-dark oleh TemaService, bukan mengikuti setelan HP. */
 @import "@ionic/angular/css/palettes/dark.class.css";
 /* @import "@ionic/angular/css/palettes/dark.system.css"; */

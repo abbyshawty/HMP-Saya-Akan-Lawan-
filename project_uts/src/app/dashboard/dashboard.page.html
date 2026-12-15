@@ -24,6 +24,11 @@
     <ion-button slot="end" color="dark" style="min-height: 44px" (click)="productService.muat()">Coba lagi</ion-button>
   </ion-item>
 
+  <ion-item color="warning" role="alert" *ngIf="errorRingkasan">
+    <ion-label class="ion-text-wrap">{{ errorRingkasan }}</ion-label>
+    <ion-button slot="end" color="dark" style="min-height: 44px" (click)="muatRingkasan()">Coba lagi</ion-button>
+  </ion-item>
+
   <!-- Banner Salam & Ringkasan Toko -->
   <ion-card>
     <ion-card-header>
@@ -53,7 +58,10 @@
         <ion-card>
           <ion-card-header>
             <ion-card-subtitle>Penjualan Hari Ini</ion-card-subtitle>
-            <ion-card-title>{{ rp(totalTransaksiHariIni) }}</ion-card-title>
+            <ion-card-title>
+              <ion-spinner *ngIf="memuatRingkasan" name="dots"></ion-spinner>
+              <ng-container *ngIf="!memuatRingkasan">{{ ringkasan ? rp(ringkasan.totalHariIni) : '-' }}</ng-container>
+            </ion-card-title>
           </ion-card-header>
         </ion-card>
       </ion-col>
@@ -63,7 +71,10 @@
         <ion-card>
           <ion-card-header>
             <ion-card-subtitle>Produk Terlaris</ion-card-subtitle>
-            <ion-card-title>{{ produkTerlaris || '-' }}</ion-card-title>
+            <ion-card-title>
+              <ion-spinner *ngIf="memuatRingkasan" name="dots"></ion-spinner>
+              <ng-container *ngIf="!memuatRingkasan">{{ ringkasan?.produkTerlaris || '-' }}</ng-container>
+            </ion-card-title>
           </ion-card-header>
         </ion-card>
       </ion-col>

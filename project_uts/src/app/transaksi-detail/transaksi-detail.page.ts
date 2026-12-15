@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Transaction, TransactionService, TransaksiDetail } from '../services/transaction.service';
+import { adalahGagal, TransactionService, TransaksiDetail } from '../services/transaction.service';
 import { formatRupiah } from '../shared/format';
 import { ChangeDetectorRef } from '@angular/core';
 
@@ -12,6 +12,7 @@ import { ChangeDetectorRef } from '@angular/core';
 })
 export class TransaksiDetailPage implements OnInit {
   transaksi: TransaksiDetail | undefined;
+  memuat = false;
   error = '';
   rp = formatRupiah;
   private id = 0;
@@ -24,7 +25,7 @@ export class TransaksiDetailPage implements OnInit {
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
-      this.id = params['id'];
+      this.id = Number(params['id']);
       this.muat();
     });
   }
@@ -32,17 +33,21 @@ export class TransaksiDetailPage implements OnInit {
   muat(): void {
     this.error = '';
     this.transaksi = undefined;
+    this.memuat = true;
+    this.cd.markForCheck();
     this.transactionService.transaksiDetail(this.id).subscribe({
       next: (data) => {
-        if (data.result === 'fail') {
+        if (adalahGagal(data)) {
           this.error = data.message;
         } else {
           this.transaksi = data;
         }
+        this.memuat = false;
         this.cd.markForCheck();
       },
       error: () => {
         this.error = 'Gagal memuat transaksi. Periksa koneksi internet, lalu coba lagi.';
+        this.memuat = false;
         this.cd.markForCheck();
       },
     });
