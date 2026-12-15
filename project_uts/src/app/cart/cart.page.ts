@@ -1,7 +1,7 @@
 import { Component, ChangeDetectorRef } from '@angular/core';
 import { AnimationController, AlertController } from '@ionic/angular';
 import { KeranjangService, ItemKeranjang } from '../services/keranjang.service';
-import { ItemTransaksi, TransactionService } from '../services/transaction.service';
+import { ItemTransaksi, Pelanggan, TransactionService } from '../services/transaction.service';
 import { ProductService } from '../services/product.service';
 import { formatRupiah } from '../shared/format';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -17,11 +17,12 @@ const KUNCI_TERTUNDA = 'app_transaksi_tertunda';
 export class CartPage {
   rp = formatRupiah;
   memproses = false;
-  daftarPelanggan: any[] = [];
+  daftarPelanggan: Pelanggan[] = [];
   pelangganId = 0;
   memuatPelanggan = false;
   errorPelanggan = '';
-  tertunda: { pelangganId: number; total: number; items: ItemTransaksi[] } | null =
+  /** kode mencegah transaksi tercatat dua kali kalau jawaban server hilang lalu dikirim ulang. */
+  tertunda: { kode?: string; pelangganId: number; total: number; items: ItemTransaksi[] } | null =
     JSON.parse(localStorage.getItem(KUNCI_TERTUNDA) ?? 'null');
 
   constructor(
@@ -136,9 +137,8 @@ export class CartPage {
       this.cd.markForCheck();
     }
 
-    this.transactionService.addTransaction(itemsForTransaction, total);
     // Stok sudah berkurang, jadi transaksinya dicatat dulu di perangkat sampai server menerimanya.
-    this.tertunda = { pelangganId: this.pelangganId, total, items: itemsForTransaction };
+    this.tertunda = { kode: crypto.randomUUID(), pelangganId: this.pelangganId, total, items: itemsForTransaction };
     localStorage.setItem(KUNCI_TERTUNDA, JSON.stringify(this.tertunda));
     this.keranjangService.kosongkan();
     await this.kirimUlang();
@@ -150,16 +150,21 @@ export class CartPage {
     if (!t) {
       return;
     }
+    // Transaksi tertunda dari versi lama belum punya kode.
+    if (!t.kode) {
+      t.kode = crypto.randomUUID();
+      localStorage.setItem(KUNCI_TERTUNDA, JSON.stringify(t));
+    }
     this.memproses = true;
     this.cd.markForCheck();
     let header = 'Checkout Berhasil!';
     let message = 'Transaksi Anda telah disimpan.';
     try {
       const jawaban = await firstValueFrom(
-        this.transactionService.simpanTransaksi(t.pelangganId, t.total, t.items).pipe(timeout(10000))
+        this.transactionService.simpanTransaksi(t.kode, t.pelangganId, t.items).pipe(timeout(10000))
       );
       if (jawaban.result !== 'success') {
-        throw new Error(jawaban.message);
+        throw new Error(jawaban.message ?? 'Server menolak transaksi.');
       }
       this.tertunda = null;
       localStorage.removeItem(KUNCI_TERTUNDA);

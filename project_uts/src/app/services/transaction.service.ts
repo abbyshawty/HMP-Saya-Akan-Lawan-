@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 import { API_URL } from './product.service';
 
 export interface ItemTransaksi {
@@ -10,90 +10,87 @@ export interface ItemTransaksi {
   qty: number;
 }
 
-export interface Pelanggan { id: number; nama: string; telepon: string; alamat: string; }
-export interface TransaksiRingkas { id: number; tanggal: string; total: number; }
-export interface TransaksiDetail { id: number; tanggal: string; total: number; pelanggan: Pelanggan; items: ItemTransaksi[]; }
-
-export interface Transaction {
+export interface Pelanggan {
   id: number;
-  tanggal: Date;
-  items: ItemTransaksi[];
-  total: number;
+  nama: string;
+  telepon: string;
+  alamat: string;
 }
 
+/** Satu baris di daftar riwayat (transaksi.php). */
+export interface TransaksiRingkas {
+  id: number;
+  /** ISO 8601, contoh "2026-12-15T19:06:10+07:00". */
+  tanggal: string;
+  total: number;
+  pelanggan: string;
+}
+
+/** JSON bersarang dari transaksi_detail.php: pelanggan berupa objek, items berupa array. */
+export interface TransaksiDetail {
+  id: number;
+  tanggal: string;
+  total: number;
+  pelanggan: Pelanggan;
+  items: ItemTransaksi[];
+}
+
+/** Jawaban transaksi_detail.php kalau id tidak ada. */
+export interface JawabanGagal {
+  result: 'fail' | 'error';
+  message: string;
+}
+
+export interface JawabanSimpan {
+  result: 'success' | 'error';
+  message?: string;
+}
+
+export interface RingkasanToko {
+  totalHariIni: number;
+  /** null kalau belum ada transaksi. */
+  produkTerlaris: string | null;
+}
+
+const BATAS_WAKTU_MS = 10000;
+
+/** Semua data transaksi ada di server. Service ini hanya memanggil API, tidak menyimpan salinan. */
 @Injectable({
   providedIn: 'root'
 })
 export class TransactionService {
-  private transactions: Transaction[] = [];
-
   constructor(private http: HttpClient) { }
 
-  getTransactions(): Transaction[] {
-    return this.transactions;
+  transaksiList(): Observable<TransaksiRingkas[]> {
+    return this.http.get<TransaksiRingkas[]>(API_URL + 'transaksi.php').pipe(timeout(BATAS_WAKTU_MS));
   }
 
-  addTransaction(items: ItemTransaksi[], total: number) {
-    const newTransaction: Transaction = {
-      id: this.transactions.length + 1,
-      tanggal: new Date(),
-      items: [...items],
-      total: total
-    };
-    this.transactions.push(newTransaction);
+  transaksiDetail(id: number): Observable<TransaksiDetail | JawabanGagal> {
+    return this.http.get<TransaksiDetail | JawabanGagal>(API_URL + 'transaksi_detail.php', { params: { id } })
+      .pipe(timeout(BATAS_WAKTU_MS));
   }
 
-  getById(id: number): Transaction | undefined {
-    return this.transactions.find(t => t.id === id);
+  pelangganList(): Observable<Pelanggan[]> {
+    return this.http.get<Pelanggan[]>(API_URL + 'pelanggan.php').pipe(timeout(BATAS_WAKTU_MS));
   }
 
-    private hariIni(t: Transaction): boolean {
-    return t.tanggal.toDateString() === new Date().toDateString();
+  ringkasan(): Observable<RingkasanToko> {
+    return this.http.get<RingkasanToko>(API_URL + 'ringkasan.php').pipe(timeout(BATAS_WAKTU_MS));
   }
 
-  getTotalTransaksiHariIni(): number {
-    return this.transactions
-      .filter(t => this.hariIni(t))
-      .reduce((sum, t) => sum + t.total, 0);
-  }
-
-  getProdukTerlaris(): string {
-    const jumlah: { [nama: string]: number } = {};
-    for (const t of this.transactions) {
-      for (const i of t.items) {
-        jumlah[i.nama] = (jumlah[i.nama] || 0) + i.qty;
-      }
-    }
-
-    let terlaris = '-';
-    let terbanyak = 0;
-    for (const nama in jumlah) {
-      if (jumlah[nama] > terbanyak) {
-        terbanyak = jumlah[nama];
-        terlaris = nama;
-      }
-    }
-    return terlaris;
-  }
-
-  transaksiList(): Observable<any> {
-    return this.http.get(API_URL + 'transaksi.php');
-  }
-
-  transaksiDetail(id: number): Observable<any> {
-    return this.http.get(API_URL + 'transaksi_detail.php?id=' + id);
-  }
-
-  pelangganList(): Observable<any> {
-    return this.http.get(API_URL + 'pelanggan.php');
-  }
-
-  simpanTransaksi(pelangganId: number, total: number, items: ItemTransaksi[]): Observable<any> {
+  /** kode dibuat sekali per transaksi, jadi kirim ulang dengan kode yang sama tidak menggandakan transaksi. */
+  simpanTransaksi(kode: string, pelangganId: number, items: ItemTransaksi[]): Observable<JawabanSimpan> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
     const body = new URLSearchParams();
+    body.set('kode', kode);
     body.set('pelanggan_id', pelangganId.toString());
-    body.set('total', total.toString());
     body.set('items', JSON.stringify(items));
-    return this.http.post(API_URL + 'new_transaksi.php', body.toString(), { headers });
+    return this.http.post<JawabanSimpan>(API_URL + 'new_transaksi.php', body.toString(), { headers })
+      .pipe(timeout(BATAS_WAKTU_MS));
   }
+}
+
+/** Dipakai halaman detail untuk membedakan jawaban gagal dari data transaksi. */
+export function adalahGagal(jawaban: TransaksiDetail | JawabanGagal): jawaban is JawabanGagal {
+  return 'result' in jawaban;
 }

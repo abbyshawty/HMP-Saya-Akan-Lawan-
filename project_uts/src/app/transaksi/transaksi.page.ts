@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { TransaksiRingkas, TransactionService } from '../services/transaction.service';
 import { formatRupiah } from '../shared/format';
 
@@ -10,6 +10,7 @@ import { formatRupiah } from '../shared/format';
 })
 export class TransaksiPage {
   daftar: TransaksiRingkas[] = [];
+  memuat = false;
   error = '';
   rp = formatRupiah;
 
@@ -21,13 +22,17 @@ export class TransaksiPage {
 
   muat(): void {
     this.error = '';
+    this.memuat = true;
+    this.cd.markForCheck();
     this.transactionService.transaksiList().subscribe({
       next: (data) => {
         this.daftar = data;
+        this.memuat = false;
         this.cd.markForCheck();
       },
       error: () => {
         this.error = 'Gagal memuat riwayat transaksi. Periksa koneksi internet, lalu coba lagi.';
+        this.memuat = false;
         this.cd.markForCheck();
       },
     });

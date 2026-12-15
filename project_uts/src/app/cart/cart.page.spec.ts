@@ -12,7 +12,6 @@ function buat(sim: () => any) {
   };
   const trx = {
     simpanTransaksi: vi.fn(sim),
-    addTransaction: vi.fn(),
     pelangganList: vi.fn(() => of([{ id: 1, nama: 'Bu Sari' }])),
   };
   const produk = { kurangiStok: vi.fn(async () => {}) };
@@ -56,6 +55,26 @@ describe('CartPage checkout', () => {
     expect(t.produk.kurangiStok).toHaveBeenCalledTimes(1);
     expect(t.pesan.at(-1)).toBe('Checkout Berhasil!');
     expect(t.page.tertunda).toBeNull();
+  });
+
+  it('memakai kode yang sama saat mengirim ulang, supaya server tidak mencatat dua transaksi', async () => {
+    let gagal = true;
+    const t = buat(() => (gagal ? throwError(() => new Error('putus')) : of({ result: 'success' })));
+    await t.page.checkout();
+    gagal = false;
+    await t.page.kirimUlang();
+    const [kode1, pelanggan1, items1] = t.trx.simpanTransaksi.mock.calls[0] as unknown[];
+    const [kode2, pelanggan2, items2] = t.trx.simpanTransaksi.mock.calls[1] as unknown[];
+    expect(kode1).toMatch(/^[0-9a-f-]{36}$/);
+    expect(kode2).toBe(kode1);
+    expect([pelanggan2, items2]).toEqual([pelanggan1, items1]);
+  });
+
+  it('memberi kode pada transaksi tertunda dari versi lama sebelum mengirimnya', async () => {
+    localStorage.setItem('app_transaksi_tertunda', JSON.stringify({ pelangganId: 1, total: 130000, items: [barang] }));
+    const t = buat(() => of({ result: 'success' }));
+    await t.page.kirimUlang();
+    expect((t.trx.simpanTransaksi.mock.calls[0] as unknown[])[0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it('tetap mengingat transaksi tertunda setelah aplikasi dibuka ulang', async () => {

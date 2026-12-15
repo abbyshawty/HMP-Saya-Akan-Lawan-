@@ -9,7 +9,12 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <div class="ion-text-center ion-padding" *ngIf="error">
+  <div class="ion-text-center ion-padding" role="status" *ngIf="memuat">
+    <ion-spinner></ion-spinner>
+    <p>Memuat transaksi...</p>
+  </div>
+
+  <div class="ion-text-center ion-padding" role="alert" *ngIf="error">
     <h2>{{ error }}</h2>
     <ion-button (click)="muat()">Coba lagi</ion-button>
     <ion-button routerLink="/transaksi" routerDirection="back">Kembali ke riwayat</ion-button>
