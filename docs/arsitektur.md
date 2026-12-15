@@ -20,6 +20,7 @@ flowchart LR
     Riwayat
     RincianTransaksi["Detail transaksi"]
     Pengaturan
+    Cabang["Peta Cabang"]
   end
   subgraph Service
     ProductService
@@ -27,6 +28,7 @@ flowchart LR
     TransactionService
     TemaService
     AnimasiService
+    CabangService
   end
   App --> KeranjangService
   Dashboard --> ProductService
@@ -45,6 +47,7 @@ flowchart LR
   Riwayat --> TransactionService
   RincianTransaksi --> TransactionService
   Pengaturan --> TemaService
+  Cabang --> CabangService
 ```
 
 Semua service ada di `project_uts/src/app/services/` dan memakai `providedIn: 'root'`.
@@ -53,7 +56,8 @@ Semua service ada di `project_uts/src/app/services/` dan memakai `providedIn: 'r
 |---|---|
 | `ProductService` | Menyimpan daftar produk dan kategori, mencari, menambah, mengubah, dan mengurangi stok. |
 | `KeranjangService` | Menyimpan isi keranjang, menjaga jumlah tidak melebihi stok, dan menghitung total dan jumlah barang. |
-| `TransactionService` | Menyimpan riwayat transaksi, menghitung total penjualan hari ini, dan menentukan produk terlaris. |
+| `TransactionService` | Memanggil API pelanggan, transaksi, detail transaksi (JSON bersarang), ringkasan Dashboard, dan simpan transaksi. Tidak menyimpan data sendiri. |
+| `CabangService` | Mengambil daftar cabang dari `cabang.php` dan menyimpan salinan terakhir di Local Storage untuk saat server tidak bisa dihubungi. |
 | `TemaService` | Menyimpan status mode gelap dan memasang atau melepas kelas `ion-palette-dark` pada elemen `html`. |
 | `AnimasiService` | Membungkus `AnimationController` untuk animasi muncul bertahap, getar, dan membesar, dan melewatinya bila `prefers-reduced-motion` aktif. |
 
@@ -61,7 +65,7 @@ Berkas bersama di `project_uts/src/app/shared/`: `format.ts` (format rupiah dan 
 
 ## Navigasi
 
-Rute dibagi dua. Halaman utama berada di dalam halaman Tab (`tabs/tabs-routing.module.ts`), halaman lain berdiri sendiri di `app-routing.module.ts`. `AppComponent` membungkus semuanya dengan `ion-menu` (Drawer) berisi Pengaturan, Tentang Aplikasi, dan Logout. Setiap halaman Tab punya `ion-menu-button` untuk membuka Drawer, dan Pengaturan serta Tentang Aplikasi punya tombol kembali.
+Rute dibagi dua. Halaman utama berada di dalam halaman Tab (`tabs/tabs-routing.module.ts`), halaman lain berdiri sendiri di `app-routing.module.ts`. `AppComponent` membungkus semuanya dengan `ion-menu` (Drawer) berisi Peta Cabang, Pengaturan, Tentang Aplikasi, dan Logout. Setiap halaman Tab punya `ion-menu-button` untuk membuka Drawer, dan Pengaturan serta Tentang Aplikasi punya tombol kembali.
 
 | Alamat | Halaman | Di dalam Tab |
 |---|---|---|
@@ -74,6 +78,7 @@ Rute dibagi dua. Halaman utama berada di dalam halaman Tab (`tabs/tabs-routing.m
 | `/produk-form` | Form tambah produk | tidak |
 | `/produk-form/:id` | Form ubah produk | tidak |
 | `/transaksi/:id` | Detail transaksi | tidak |
+| `/cabang` | Peta Cabang | tidak |
 | `/pengaturan` | Pengaturan | tidak |
 | `/tentang` | Tentang Aplikasi | tidak |
 
@@ -81,7 +86,7 @@ Id yang tidak ada (misalnya `/produk/999`) menampilkan pesan "tidak ditemukan" d
 
 ## Alur checkout
 
-Urutan di bawah mengikuti `cart.page.ts`, tombol "Konfirmasi Transaksi".
+Urutan di bawah mengikuti `cart.page.ts`, tombol "Konfirmasi Transaksi". Pelanggan harus dipilih lebih dulu.
 
 ```mermaid
 sequenceDiagram
@@ -89,13 +94,20 @@ sequenceDiagram
   participant P as ProductService
   participant T as TransactionService
   participant C as KeranjangService
-  K->>P: kurangiStok(id, jumlah) untuk tiap barang
-  K->>T: addTransaction(barang, total)
+  K->>P: kurangiStok(barang) lewat reduce_stock.php
+  K->>K: simpan transaksi tertunda (kode UUID) di Local Storage
   K->>C: kosongkan()
-  K->>K: tampilkan pesan "Checkout Berhasil!"
+  K->>T: simpanTransaksi(kode, pelanggan, barang) lewat new_transaksi.php
+  K->>K: hapus transaksi tertunda, tampilkan "Checkout Berhasil!"
 ```
 
-Transaksi lalu muncul di tab Riwayat, dan Dashboard menghitung ulang penjualan hari ini serta produk terlaris dari `TransactionService`.
+Stok dikurangi lebih dulu, jadi kalau `new_transaksi.php` gagal, transaksinya tetap tersimpan di perangkat dan tombol "Kirim ulang" muncul di Keranjang. Kodenya dibuat sekali, dan server menolak kode ganda dengan jawaban sukses, jadi kirim ulang setelah jawaban server hilang tidak mencatat transaksi dua kali.
+
+Riwayat dan Dashboard selalu membaca ulang dari server saat halamannya dibuka. Penjualan hari ini dan produk terlaris dihitung di database oleh `ringkasan.php`.
+
+## Peta cabang
+
+`CabangPage` membuat peta Leaflet setelah halaman terlihat (`ionViewDidEnter`), karena Leaflet menghitung ukuran dari wadahnya. Ubin peta dari OpenStreetMap. Marker berupa SVG di dalam kode, jadi tetap tampil saat offline. Isi popup dibuat dari elemen DOM dengan `textContent`, bukan string HTML, supaya teks dari server tidak dibaca sebagai HTML. Data cabang diambil lewat `CabangService`, dan salinan terakhirnya disimpan di Local Storage.
 
 ## Tema dan mode gelap
 
@@ -105,4 +117,4 @@ Mode gelap diaktifkan oleh `TemaService.atur()`, yang menambah atau melepas kela
 
 ## Data dummy
 
-Data awal ada di `project_uts/src/app/services/product.service.ts`: 11 produk dalam 5 kategori (Sembako, Makanan, Minuman, Kebersihan, Lainnya). Harga jual dari Rp 1.000 sampai Rp 65.000, stok dari 0 sampai 100, dan dua produk berstok 0 (Gula Pasir 1kg dan Sampo Sachet). Semua produk tanpa alamat foto, jadi memakai gambar default.
+Data awal ada di `backend/produk.sql` dan `backend/transaksi.sql`: 11 produk dalam 5 kategori (Sembako, Makanan, Minuman, Kebersihan, Lainnya). Harga jual dari Rp 1.000 sampai Rp 65.000, stok dari 0 sampai 100, dan dua produk berstok 0 (Gula Pasir 1kg dan Sampo Sachet). Semua produk tanpa alamat foto, jadi memakai gambar default. Selain itu ada 3 pelanggan dan 3 cabang contoh.
