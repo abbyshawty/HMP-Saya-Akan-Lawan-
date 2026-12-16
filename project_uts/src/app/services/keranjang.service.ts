@@ -19,8 +19,19 @@ export class KeranjangService {
 
   // Membaca keranjang dari Local Storage saat service pertama kali dibuat
   constructor() {
-    const tersimpan = localStorage.getItem('app_keranjang');
-    this.items = tersimpan ? JSON.parse(tersimpan) : [];
+    this.items = this.baca();
+  }
+
+  /** Data yang rusak tidak boleh membuat aplikasi gagal dibuka: baris yang tidak utuh dibuang. */
+  private baca(): ItemKeranjang[] {
+    try {
+      const data = JSON.parse(localStorage.getItem('app_keranjang') ?? '[]');
+      return Array.isArray(data)
+        ? data.filter((i) => [i?.id, i?.harga, i?.stok, i?.qty].every(Number.isFinite))
+        : [];
+    } catch {
+      return [];
+    }
   }
 
   //Menyimpan isi keranjang ke Local Storage
