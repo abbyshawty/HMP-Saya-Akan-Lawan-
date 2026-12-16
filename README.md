@@ -28,18 +28,23 @@ Status ditentukan dari hasil klik langsung di browser (Edge, lebar 390 px), baik
 |---|---|---|---|
 | 1 | Navigasi Tab (4 tab) dalam Drawer (Pengaturan, Tentang Aplikasi, Logout) | Berfungsi | Tab: Dashboard, Produk, Keranjang, Riwayat. Logout mengosongkan keranjang dan kembali ke Dashboard, karena belum ada login |
 | 2 | Dashboard: jumlah produk, transaksi hari ini, produk terlaris | Berfungsi | "Transaksi hari ini" ditafsirkan sebagai total rupiah transaksi hari ini. Dihitung server lewat `ringkasan.php`, ada indikator memuat dan pesan error dengan tombol coba lagi |
-| 3 | Pencarian produk real-time dengan `ngModel` | Berfungsi | Mencari di nama dan kategori. Ada keadaan "Produk tidak ditemukan" |
+| 3 | Pencarian produk real-time dengan `ngModel` | Berfungsi | Mencari di nama, kategori, jumlah stok (cocok sebagian, jadi `1` juga menemukan stok 10), dan kata `habis` untuk produk bernilai stok 0. Ada keadaan "Produk tidak ditemukan" |
 | 4 | Detail produk lewat route parameter `:id` | Berfungsi | Menampilkan stok, harga beli, harga jual. Id yang tidak ada menampilkan pesan dan tombol kembali |
 | 5 | Gambar default dan tombol tambah nonaktif saat stok 0 | Berfungsi | Gambar default berupa SVG di dalam kode. Klik "Tambah" tidak ikut membuka detail |
 | 6 | Form tambah dan ubah produk (Reactive Form) dengan validasi per field | Berfungsi | Nama wajib, kategori wajib, harga bilangan bulat lebih dari 0, stok bilangan bulat tidak negatif, alamat foto boleh kosong. Isian yang sudah ada tidak hilang saat ada kesalahan |
-| 7 | Logic data dipisah ke service | Berfungsi | 5 service: `ProductService`, `KeranjangService`, `TransactionService`, `TemaService`, `AnimasiService` |
-| 8 | Tema hijau-kuning dan mode gelap/terang | Berfungsi | Tombol mode gelap ada di Pengaturan dan di header Produk |
+| 7 | Logic data dipisah ke service | Berfungsi | 8 service: `ProductService`, `DexieService`, `KeranjangService`, `TransactionService`, `CabangService`, `FotoService`, `TemaService`, `AnimasiService` |
+| 8 | Tema hijau-kuning dan mode gelap/terang | Berfungsi | Tombol mode gelap ada di Pengaturan dan di header Produk. Pilihan tema disimpan di Local Storage dan tetap ada setelah aplikasi dibuka ulang |
 | 9 | Animasi (3) | Berfungsi | Muncul bertahap di detail produk, getar pada kolom form yang salah, kartu keranjang muncul dari bawah. Terbukti terpanggil lewat Web Animations API. Gerakannya belum ditonton langsung di perangkat |
 | 10 | Keranjang dan konfirmasi transaksi | Berfungsi | Pilih pelanggan, lalu "Konfirmasi Transaksi" mengurangi stok dan menyimpan transaksi ke server. Kalau penyimpanan gagal setelah stok berkurang, transaksi ditahan di perangkat dan bisa dikirim ulang tanpa tercatat dua kali |
 | 11 | Riwayat transaksi dan detailnya | Berfungsi | Daftar terbaru di atas diambil dari server. Detail menampilkan pelanggan dan barang dari satu JSON bersarang |
 | 12 | Data dummy | Berfungsi | 11 produk, harga Rp 1.000 sampai Rp 65.000, stok 0 sampai 100 (dua produk stok 0), 5 kategori, 3 pelanggan, 3 cabang. Semuanya di `backend/produk.sql` dan `backend/transaksi.sql` |
 | 13 | Web service untuk produk dan transaksi (UAS) | Berfungsi | Tidak ada lagi data di memori. Setiap pemanggilan API punya indikator memuat dan pesan error yang jelas |
 | 14 | Peta cabang dengan Leaflet (UAS) | Berfungsi | Menu Peta Cabang di drawer. 3 marker dari `cabang.php`, klik marker atau baris daftar menampilkan nama, alamat, dan jam operasional. Saat server tidak bisa dihubungi, data cabang terakhir tampil dari Local Storage |
+| 15 | CRUD produk lewat API (UAS) | Berfungsi | Tambah, ubah, dan hapus tersimpan di MySQL lewat PHP. Hapus meminta konfirmasi. Ubah ditolak kalau data produk sudah diubah dari tempat lain, supaya stok yang baru tidak tertimpa data lama |
+| 16 | Local Storage (UAS) | Berfungsi | Menyimpan pilihan tema, isi keranjang yang belum di-checkout, transaksi yang menunggu dikirim ulang, dan salinan daftar cabang. Isi keranjang dan tema tetap ada setelah halaman dimuat ulang |
+| 17 | Kamera untuk foto produk (UAS) | Belum diuji di perangkat | Form produk memakai Capacitor Camera. Kalau izin kamera ditolak atau pengambilan dibatalkan, muncul pesan dan form tetap bisa dipakai. Foto diunggah ke `upload_image.php` di folder hosting NRP 160424202, bukan di folder API produk |
+| 18 | IndexedDB untuk mode offline (UAS) | Berfungsi | Daftar produk disalin ke IndexedDB dengan Dexie. Tanpa internet, daftar terakhir tampil dengan pemberitahuan, dan diambil ulang otomatis saat koneksi kembali. Lihat bagian Mode offline |
+| 19 | PWA (UAS) | Berfungsi di build produksi | Manifest, service worker, dan halaman fallback "Tidak ada koneksi internet" dengan tombol Masuk mode offline. Ikon masih ikon bawaan Angular dan splash screen dibuat otomatis oleh browser dari manifest, belum dirancang sendiri. Lihat bagian PWA |
 
 ### Batasan yang disengaja
 
@@ -47,7 +52,9 @@ Status ditentukan dari hasil klik langsung di browser (Edge, lebar 390 px), baik
 - Gambar peta berasal dari server OpenStreetMap dan butuh internet. Tanpa internet, marker dan daftar cabang tetap tampil, petanya abu-abu.
 - Nama, alamat, dan koordinat tiga cabang adalah data contoh di Surabaya. Ganti di tabel `cabang` dengan data toko yang sebenarnya.
 - Menu Logout belum terhubung ke login karena belum ada autentikasi.
-- Mode gelap tidak diingat. Aplikasi selalu mulai dalam mode terang.
+- Ikon aplikasi masih ikon bawaan Angular, dan `theme_color` di manifest masih biru bawaan (`#3880ff`), bukan hijau aplikasi.
+- Membuka alamat dalam seperti `/produk` langsung di server (tanpa lewat alamat utama) menghasilkan 404, karena server belum mengarahkan semua alamat ke `index.html`. Setelah service worker aktif, ini tidak terjadi.
+- Foto produk dari kamera tersimpan di folder hosting NRP 160424202. Kalau folder itu dipindah atau dibersihkan, foto produk tidak tampil.
 - Belum diuji di perangkat Android atau iOS sungguhan.
 
 ## Teknologi
@@ -116,7 +123,18 @@ Id yang tidak ada dijawab `{"result": "fail", "message": "Transaksi tidak ditemu
 
 Setiap daftar produk yang berhasil diambil disalin ke IndexedDB (Dexie, database `SimobileDB`). Kalau server tidak bisa dihubungi, aplikasi menampilkan salinan itu beserta pemberitahuan. Saat koneksi kembali, daftar diambil ulang otomatis.
 
-Cara mencoba: buka tab Produk sampai daftar muncul, lalu di DevTools pilih Network > Offline.
+Cara mencoba: buka tab Produk sampai daftar muncul, lalu di DevTools pilih Network > Offline. Tambah, ubah, hapus, dan checkout ditolak dengan pesan saat offline.
+
+## PWA
+
+Aplikasi bisa dipasang ke layar utama dan punya halaman fallback saat dibuka tanpa internet. Service worker hanya aktif di build produksi, bukan di `npm start`.
+
+1. Jalankan `npm run build`. Hasilnya di folder `www`.
+2. Sajikan folder `www` lewat server web biasa, atau unggah isinya ke hosting. Versi tim ada di https://pwa160424142.ubaya.fun (isi `www` diunggah ke `/var/www/html/pwa/160424142/`).
+3. Buka alamat utamanya sekali dengan internet, tunggu daftar produk muncul sekitar 10 detik, lalu matikan internet dan muat ulang. Halaman fallback tampil, dan tombol **Masuk mode offline** membuka daftar produk dari IndexedDB.
+4. Di Chrome Android, menu titik tiga lalu **Instal aplikasi**. Di iPhone, Safari lalu **Tambah ke Layar Utama**.
+
+Untuk demo, mulai dari alamat utama, bukan dari alamat dalam.
 
 ## Menjalankan
 
@@ -150,7 +168,7 @@ project_uts/src/
     pengaturan/         Pengaturan: tombol mode gelap
     cabang/             Peta Cabang (Leaflet), dibuka dari drawer
     tentang/            Tentang Aplikasi
-    services/           service data (produk, transaksi, cabang), tema, dan animasi
+    services/           service data (produk, transaksi, cabang, keranjang), IndexedDB (Dexie), foto, tema, dan animasi
     shared/             format rupiah, gambar default, validator form
   theme/variables.scss  palet warna terang dan gelap
   global.scss           gaya global
@@ -161,7 +179,8 @@ Penjelasan arsitektur dan alur data ada di [docs/arsitektur.md](docs/arsitektur.
 ## Keputusan desain
 
 - **Tema:** hijau `#2E7D32` sebagai warna utama dan kuning `#F4B400` sebagai aksen (secondary dan warning, juga garis fokus keyboard di mode gelap). Merah `#C62828` hanya untuk pesan salah dan stok habis. Pasangan warna teks dan latar yang utama sudah dihitung rasio kontrasnya, semuanya di atas 4,5 : 1 di mode terang dan gelap.
-- **Mode gelap:** `TemaService` menambah kelas `ion-palette-dark` pada elemen `html`. Kelas itu menimpa variabel warna di `variables.scss` dan mengaktifkan palet gelap bawaan Ionic.
+- **Mode gelap:** `TemaService` menambah kelas `ion-palette-dark` pada elemen `html`. Kelas itu menimpa variabel warna di `variables.scss` dan mengaktifkan palet gelap bawaan Ionic. Pilihannya ditulis ke Local Storage (kunci `app_tema`) dan dibaca lagi saat aplikasi dibuka.
+- **Target sentuh:** semua tombol dan nama produk di daftar setinggi minimal 44 px supaya mudah dipencet jari, diatur satu kali di `global.scss`.
 - **Animasi:** muncul bertahap di detail produk supaya mata mengikuti urutan isi, getar pada kolom form yang salah supaya mata tertarik ke kolom itu, kartu keranjang muncul dari bawah saat tab dibuka. Semuanya dilewati kalau pengguna mengaktifkan `prefers-reduced-motion`.
 - **Form:** harga dan stok memakai input teks, bukan `type="number"`, supaya huruf yang diketik tetap terbaca validator dan mendapat pesan, bukan dibuang diam-diam. Saat simpan gagal, form tidak dikosongkan dan semua kolom yang salah diberi pesan.
 
@@ -172,11 +191,12 @@ Penjelasan arsitektur dan alur data ada di [docs/arsitektur.md](docs/arsitektur.
 | Michael | Freakdih | 160424018 | Struktur navigasi, pencarian produk, riwayat transaksi |
 | Nadya | s160424202-star | 160424202 | Dashboard, keranjang dan checkout |
 | Velyn | Fellina-Ivanka | 160424184 | Detail produk, form tambah dan ubah, animasi |
-| Abby | abbyshawty | 160424142 | Property dan event binding, Angular service, tema dan mode gelap |
+| Abby | abbyshawty | 160424142 | Property dan event binding, Angular service, tema dan mode gelap. UAS: CRUD produk lewat API dan IndexedDB untuk mode offline |
 
 Aturan kerja tim ada di [docs/kontribusi.md](docs/kontribusi.md).
 
-## Rencana UAS
+## Rencana berikutnya
 
-- Penyimpanan data permanen dan akses lewat API (menggantikan data di dalam aplikasi).
 - Autentikasi untuk menu Logout.
+- Ikon aplikasi dan splash screen sendiri, serta `theme_color` hijau di manifest.
+- Salinan offline untuk Dashboard dan Riwayat.
