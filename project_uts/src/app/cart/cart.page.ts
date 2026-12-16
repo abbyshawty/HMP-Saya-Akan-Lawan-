@@ -8,6 +8,16 @@ import { firstValueFrom, timeout } from 'rxjs';
 
 const KUNCI_TERTUNDA = 'app_transaksi_tertunda';
 
+/** Data yang rusak diabaikan supaya halaman Keranjang tetap bisa dibuka. */
+function bacaTertunda() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KUNCI_TERTUNDA) ?? 'null');
+    return Array.isArray(data?.items) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 @Component({
   selector: 'app-cart',
   templateUrl: './cart.page.html',
@@ -23,7 +33,7 @@ export class CartPage {
   errorPelanggan = '';
   /** kode mencegah transaksi tercatat dua kali kalau jawaban server hilang lalu dikirim ulang. */
   tertunda: { kode?: string; pelangganId: number; total: number; items: ItemTransaksi[] } | null =
-    JSON.parse(localStorage.getItem(KUNCI_TERTUNDA) ?? 'null');
+    bacaTertunda();
 
   constructor(
     private animationCtrl: AnimationController,
