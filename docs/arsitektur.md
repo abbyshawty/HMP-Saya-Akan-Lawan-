@@ -119,7 +119,7 @@ Riwayat dan Dashboard selalu membaca ulang dari server saat halamannya dibuka. P
 
 ## PWA
 
-`@angular/service-worker` aktif di build produksi (`ngsw-config.json`). Manifest ada di `project_uts/public/manifest.webmanifest`. Saat aplikasi dibuka tanpa internet, `app.component` menampilkan halaman "Tidak ada koneksi internet" dengan tombol untuk masuk ke mode offline, yang membuka daftar produk dari IndexedDB.
+`@angular/service-worker` aktif di build produksi (`ngsw-config.json`). Manifest ada di `project_uts/public/manifest.webmanifest`, ikon di `public/icons/` dan gambar splash iPhone di `public/splash/`. Splash di dalam aplikasi adalah markup di dalam `<app-root>` pada `index.html`, yang otomatis diganti saat Angular selesai dimuat. Saat aplikasi dibuka tanpa internet, `app.component` menampilkan halaman "Tidak ada koneksi internet" dengan tombol untuk masuk ke mode offline, yang membuka daftar produk dari IndexedDB.
 
 ## Kamera
 

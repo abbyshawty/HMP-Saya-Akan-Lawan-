@@ -44,7 +44,7 @@ Status ditentukan dari hasil klik langsung di browser (Edge, lebar 390 px), baik
 | 16 | Local Storage (UAS) | Berfungsi | Menyimpan pilihan tema, isi keranjang yang belum di-checkout, transaksi yang menunggu dikirim ulang, dan salinan daftar cabang. Isi keranjang dan tema tetap ada setelah halaman dimuat ulang |
 | 17 | Kamera untuk foto produk (UAS) | Belum diuji di perangkat | Form produk memakai Capacitor Camera. Kalau izin kamera ditolak atau pengambilan dibatalkan, muncul pesan dan form tetap bisa dipakai. Foto diunggah ke `upload_image.php` di folder hosting NRP 160424202, bukan di folder API produk |
 | 18 | IndexedDB untuk mode offline (UAS) | Berfungsi | Daftar produk disalin ke IndexedDB dengan Dexie. Tanpa internet, daftar terakhir tampil dengan pemberitahuan, dan diambil ulang otomatis saat koneksi kembali. Lihat bagian Mode offline |
-| 19 | PWA (UAS) | Berfungsi di build produksi | Manifest, service worker, dan halaman fallback "Tidak ada koneksi internet" dengan tombol Masuk mode offline. Ikon masih ikon bawaan Angular dan splash screen dibuat otomatis oleh browser dari manifest, belum dirancang sendiri. Lihat bagian PWA |
+| 19 | PWA (UAS) | Berfungsi di build produksi | Manifest, service worker, dan halaman fallback "Tidak ada koneksi internet" dengan tombol Masuk mode offline. Ikon dan splash screen dirancang sendiri (motif barcode hijau-kuning): 8 ukuran ikon PNG, ikon SVG, ikon maskable, splash bawaan Android dari manifest, 9 gambar splash iPhone, dan splash di dalam aplikasi sampai Angular siap. Lihat bagian PWA |
 
 ### Batasan yang disengaja
 
@@ -52,7 +52,7 @@ Status ditentukan dari hasil klik langsung di browser (Edge, lebar 390 px), baik
 - Gambar peta berasal dari server OpenStreetMap dan butuh internet. Tanpa internet, marker dan daftar cabang tetap tampil, petanya abu-abu.
 - Nama, alamat, dan koordinat tiga cabang adalah data contoh di Surabaya. Ganti di tabel `cabang` dengan data toko yang sebenarnya.
 - Menu Logout belum terhubung ke login karena belum ada autentikasi.
-- Ikon aplikasi masih ikon bawaan Angular, dan `theme_color` di manifest masih biru bawaan (`#3880ff`), bukan hijau aplikasi.
+- Ikon dan splash belum dicoba di HP Android atau iPhone sungguhan. Gambar splash iPhone hanya untuk 9 ukuran layar potret yang umum, dan layar lain memakai splash bawaan Safari.
 - Membuka alamat dalam seperti `/produk` langsung di server (tanpa lewat alamat utama) menghasilkan 404, karena server belum mengarahkan semua alamat ke `index.html`. Setelah service worker aktif, ini tidak terjadi.
 - Foto produk dari kamera tersimpan di folder hosting NRP 160424202. Kalau folder itu dipindah atau dibersihkan, foto produk tidak tampil.
 - Belum diuji di perangkat Android atau iOS sungguhan.
@@ -136,6 +136,15 @@ Aplikasi bisa dipasang ke layar utama dan punya halaman fallback saat dibuka tan
 
 Untuk demo, mulai dari alamat utama, bukan dari alamat dalam.
 
+**Ikon dan splash.** Motifnya batang barcode karena aplikasi ini mencatat barang dan stok. Hijau `#2E7D32` dan kuning `#F4B400` mengikuti tema aplikasi, dan satu batang kuning menjadi aksen. Berkasnya:
+
+| Berkas | Fungsi |
+|---|---|
+| `public/icons/icon-*.png`, `icon.svg` | ikon aplikasi. Ukuran 192 dan 512 juga dipakai sebagai ikon maskable, motifnya ada di zona aman |
+| `public/manifest.webmanifest` | nama, `theme_color` dan `background_color` hijau. Android membuat splash dari warna latar ini ditambah ikon 512 |
+| `public/splash/splash-*.png` | splash iPhone (`apple-touch-startup-image` di `index.html`) |
+| `src/index.html` | `apple-touch-icon`, tag iOS, dan splash di dalam `<app-root>` yang diganti Angular saat siap |
+
 ## Menjalankan
 
 ```bash
@@ -198,5 +207,4 @@ Aturan kerja tim ada di [docs/kontribusi.md](docs/kontribusi.md).
 ## Rencana berikutnya
 
 - Autentikasi untuk menu Logout.
-- Ikon aplikasi dan splash screen sendiri, serta `theme_color` hijau di manifest.
 - Salinan offline untuk Dashboard dan Riwayat.
