@@ -54,7 +54,9 @@ Semua service ada di `project_uts/src/app/services/` dan memakai `providedIn: 'r
 
 | Service | Tanggung jawab |
 |---|---|
-| `ProductService` | Menyimpan daftar produk dan kategori, mencari, menambah, mengubah, dan mengurangi stok. |
+| `ProductService` | Memuat daftar produk dari `products.php`, mencari, dan mengirim tambah, ubah, hapus, serta pengurangan stok ke API. Menyimpan status memuat dan offline, dan mengambil ulang otomatis saat koneksi kembali. |
+| `DexieService` | Menyalin daftar produk ke IndexedDB (database `SimobileDB`) dan membacanya saat server tidak bisa dihubungi. |
+| `FotoService` | Mengunggah foto produk dari kamera ke `upload_image.php`. |
 | `KeranjangService` | Menyimpan isi keranjang, menjaga jumlah tidak melebihi stok, dan menghitung total dan jumlah barang. |
 | `TransactionService` | Memanggil API pelanggan, transaksi, detail transaksi (JSON bersarang), ringkasan Dashboard, dan simpan transaksi. Tidak menyimpan data sendiri. |
 | `CabangService` | Mengambil daftar cabang dari `cabang.php` dan menyimpan salinan terakhir di Local Storage untuk saat server tidak bisa dihubungi. |
@@ -105,6 +107,24 @@ Stok dikurangi lebih dulu, jadi kalau `new_transaksi.php` gagal, transaksinya te
 
 Riwayat dan Dashboard selalu membaca ulang dari server saat halamannya dibuka. Penjualan hari ini dan produk terlaris dihitung di database oleh `ringkasan.php`.
 
+## Data produk dan mode offline
+
+`ProductService` adalah satu-satunya pintu data produk. Alurnya:
+
+1. `muat()` mengambil `products.php`. Kalau berhasil, daftar dipakai dan disalin ke IndexedDB lewat `DexieService`.
+2. Kalau gagal (server mati atau tanpa internet), daftar dibaca dari IndexedDB, dan `offline` bernilai benar sehingga halaman menampilkan pemberitahuan.
+3. Event `online` pada `window` memanggil `muat()` lagi, itulah sinkronisasi otomatisnya.
+4. Tambah, ubah, hapus, dan kurangi stok lewat `kirim()`. Saat offline, `kirim()` menolak dengan pesan tanpa memanggil server. Setelah berhasil, daftar dimuat ulang.
+5. Saat mengubah produk, aplikasi mengirim juga data lama yang dibaca waktu form dibuka. `update_product.php` mengunci barisnya dan menolak perubahan kalau datanya sudah berbeda.
+
+## PWA
+
+`@angular/service-worker` aktif di build produksi (`ngsw-config.json`). Manifest ada di `project_uts/public/manifest.webmanifest`. Saat aplikasi dibuka tanpa internet, `app.component` menampilkan halaman "Tidak ada koneksi internet" dengan tombol untuk masuk ke mode offline, yang membuka daftar produk dari IndexedDB.
+
+## Kamera
+
+Form produk memanggil `Camera.getPhoto` dari Capacitor. Kalau izin ditolak atau pengambilan dibatalkan, form menampilkan pesan dan tetap bisa dipakai. Foto yang diambil dikirim lewat `FotoService`, lalu alamat gambarnya disimpan di kolom `gambar` produk.
+
 ## Peta cabang
 
 `CabangPage` membuat peta Leaflet setelah halaman terlihat (`ionViewDidEnter`), karena Leaflet menghitung ukuran dari wadahnya. Ubin peta dari OpenStreetMap. Marker berupa SVG di dalam kode, jadi tetap tampil saat offline. Isi popup dibuat dari elemen DOM dengan `textContent`, bukan string HTML, supaya teks dari server tidak dibaca sebagai HTML. Data cabang diambil lewat `CabangService`, dan salinan terakhirnya disimpan di Local Storage.
@@ -113,7 +133,7 @@ Riwayat dan Dashboard selalu membaca ulang dari server saat halamannya dibuka. P
 
 Palet warna ada di `project_uts/src/theme/variables.scss`: variabel Ionic untuk mode terang di `:root`, dan penimpaan untuk mode gelap di bawah kelas `.ion-palette-dark`. `project_uts/src/global.scss` mengimpor `dark.class.css` bawaan Ionic dan menambah gaya global (bar atas, tombol, kartu, garis fokus keyboard).
 
-Mode gelap diaktifkan oleh `TemaService.atur()`, yang menambah atau melepas kelas `ion-palette-dark` pada elemen `html`. Tombolnya ada di halaman Pengaturan dan di header halaman Produk. Mode gelap tidak diingat antar sesi.
+Mode gelap diaktifkan oleh `TemaService.atur()`, yang menambah atau melepas kelas `ion-palette-dark` pada elemen `html`. Tombolnya ada di halaman Pengaturan dan di header halaman Produk. Pilihannya ditulis ke Local Storage (kunci `app_tema`) dan dibaca lagi saat aplikasi dibuka.
 
 ## Data dummy
 
