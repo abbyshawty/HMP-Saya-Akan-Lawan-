@@ -139,4 +139,17 @@ describe('ProductService', () => {
     http.expectOne(API_URL + 'products.php').flush([beras]);
     await janji;
   });
+
+  it('mencari berdasarkan nama, kategori, jumlah stok, dan kata "habis"', async () => {
+    const gula: Product = { ...beras, id: 2, nama: 'Gula Pasir 1kg', kategori: 'Sembako', stok: 0 };
+    const sabun: Product = { ...beras, id: 3, nama: 'Sabun Mandi', kategori: 'Kebersihan', stok: 35 };
+    await muatAwal([beras, gula, sabun]);
+    const nama = (k: string) => service.cariProduk(k).map((p) => p.nama);
+    expect(nama('sabun')).toEqual(['Sabun Mandi']);
+    expect(nama('SEMBAKO')).toEqual(['Beras 5kg', 'Gula Pasir 1kg']);
+    expect(nama(' 35 ')).toEqual(['Sabun Mandi']);
+    expect(nama('habis')).toEqual(['Gula Pasir 1kg']);
+    expect(nama('zzz')).toEqual([]);
+    expect(nama('')).toHaveLength(3);
+  });
 });
