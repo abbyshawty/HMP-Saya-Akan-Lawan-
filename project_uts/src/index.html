@@ -12,16 +12,43 @@
   <meta name="format-detection" content="telephone=no"/>
   <meta name="msapplication-tap-highlight" content="no"/>
 
+  <meta name="theme-color" content="#2E7D32"/>
   <link rel="icon" type="image/png" href="assets/icon/favicon.png"/>
 
   <!-- add to homescreen for ios -->
   <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="SIMOBILE"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+  <link rel="apple-touch-icon" href="icons/icon-180x180.png"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"/>
+  <link rel="apple-touch-startup-image" href="splash/splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"/>
   <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Splash dalam aplikasi: tampil sampai Angular mengganti isi <app-root>. -->
+  <style>
+    .splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #2E7D32; color: #fff; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    .splash svg { width: 96px; height: 96px; }
+    .splash span { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; }
+  </style>
 </head>
 
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="splash" role="status" aria-label="Memuat SIMOBILE">
+      <svg viewBox="96 132 320 248" aria-hidden="true">
+        <rect x="116" y="132" width="28" height="248" rx="4" fill="#fff"/><rect x="158" y="132" width="14" height="248" rx="4" fill="#fff"/><rect x="186" y="132" width="42" height="248" rx="4" fill="#F4B400"/><rect x="242" y="132" width="14" height="248" rx="4" fill="#fff"/><rect x="270" y="132" width="28" height="248" rx="4" fill="#fff"/><rect x="312" y="132" width="42" height="248" rx="4" fill="#fff"/><rect x="368" y="132" width="28" height="248" rx="4" fill="#fff"/>
+      </svg>
+      <span>SIMOBILE</span>
+    </div>
+  </app-root>
   <noscript>Please enable JavaScript to continue using this application.</noscript>
 </body>
 
