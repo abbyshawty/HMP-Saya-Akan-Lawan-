@@ -2,7 +2,7 @@
 
 Prototipe aplikasi kasir mobile untuk warung "Toko Makmur Jaya", dibuat dengan Ionic Angular. Pemilik warung bisa melihat ringkasan penjualan hari ini, mencari barang sambil mengetik, menambah dan mengubah data barang, lalu mencatat transaksi dari ponsel. Data produk dan transaksi disimpan di server lewat API PHP, dan salinan produk disimpan di perangkat supaya daftar produk tetap bisa dilihat tanpa internet. Lokasi cabang toko tampil di peta.
 
-Proyek ini dikerjakan untuk UTS dan UAS mata kuliah Hybrid Mobile Programming, Universitas Surabaya (Gasal 2026/27), oleh tim empat orang dalam satu repo.
+Proyek ini dikerjakan untuk UTS dan UAS mata kuliah Hybrid Mobile Programming, Universitas Surabaya (Gasal 2026/27), oleh tim empat orang dalam satu repo. Kode aplikasinya ada di folder `project_uts`: itu aplikasi UTS yang dilanjutkan menjadi UAS, jadi namanya tidak diganti supaya riwayat commit tetap utuh. Backend PHP ada di `backend`, dan dokumentasi di `docs`.
 
 ## Tampilan
 
