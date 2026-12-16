@@ -54,7 +54,7 @@ Semua service ada di `project_uts/src/app/services/` dan memakai `providedIn: 'r
 
 | Service | Tanggung jawab |
 |---|---|
-| `ProductService` | Memuat daftar produk dari `products.php`, mencari, dan mengirim tambah, ubah, hapus, serta pengurangan stok ke API. Menyimpan status memuat dan offline, dan mengambil ulang otomatis saat koneksi kembali. |
+| `ProductService` | Memuat daftar produk dari `products.php`, mencari, dan mengirim tambah, ubah, hapus, serta pengurangan stok ke API. Menyimpan status memuat dan offline, dan mencoba server lagi tiap 10 detik selama offline. |
 | `DexieService` | Menyalin daftar produk ke IndexedDB (database `SimobileDB`) dan membacanya saat server tidak bisa dihubungi. |
 | `FotoService` | Mengunggah foto produk dari kamera ke `upload_image.php`. |
 | `KeranjangService` | Menyimpan isi keranjang, menjaga jumlah tidak melebihi stok, dan menghitung total dan jumlah barang. |
@@ -97,7 +97,7 @@ sequenceDiagram
   participant T as TransactionService
   participant C as KeranjangService
   K->>P: kurangiStok(barang) lewat reduce_stock.php
-  K->>K: simpan transaksi tertunda (kode UUID) di Local Storage
+  K->>K: simpan transaksi tertunda (dengan kode unik) di Local Storage
   K->>C: kosongkan()
   K->>T: simpanTransaksi(kode, pelanggan, barang) lewat new_transaksi.php
   K->>K: hapus transaksi tertunda, tampilkan "Checkout Berhasil!"
@@ -127,7 +127,7 @@ Form produk memanggil `Camera.getPhoto` dari Capacitor. Kalau izin ditolak atau 
 
 ## Peta cabang
 
-`CabangPage` membuat peta Leaflet setelah halaman terlihat (`ionViewDidEnter`), karena Leaflet menghitung ukuran dari wadahnya. Ubin peta dari OpenStreetMap. Marker berupa SVG di dalam kode, jadi tetap tampil saat offline. Isi popup dibuat dari elemen DOM dengan `textContent`, bukan string HTML, supaya teks dari server tidak dibaca sebagai HTML. Data cabang diambil lewat `CabangService`, dan salinan terakhirnya disimpan di Local Storage.
+`CabangPage` membuat peta Leaflet setelah halaman terlihat (`ionViewDidEnter`), karena Leaflet menghitung ukuran dari wadahnya. Ubin peta dari OpenStreetMap. Marker memakai `L.icon` dengan gambar `assets/penanda-cabang.svg`, yang ikut di-cache PWA setelah pernah tampil. Isi popup dibuat dari elemen DOM dengan `textContent`, bukan string HTML, supaya teks dari server tidak dibaca sebagai HTML. Data cabang diambil lewat `CabangService`, dan salinan terakhirnya disimpan di Local Storage.
 
 ## Tema dan mode gelap
 

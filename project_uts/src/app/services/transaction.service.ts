@@ -66,7 +66,7 @@ export class TransactionService {
   }
 
   transaksiDetail(id: number): Observable<TransaksiDetail | JawabanGagal> {
-    return this.http.get<TransaksiDetail | JawabanGagal>(API_URL + 'transaksi_detail.php', { params: { id } })
+    return this.http.get<TransaksiDetail | JawabanGagal>(API_URL + 'transaksi_detail.php?id=' + id)
       .pipe(timeout(BATAS_WAKTU_MS));
   }
 

@@ -72,20 +72,21 @@ export class ProdukFormPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.route.params.subscribe(async (params) => {
+    this.route.params.subscribe((params) => {
       if (params['id'] === undefined) {
         return;
       }
       this.menunggu = true;
-      await this.productService.siap;
-      this.menunggu = false;
-      this.cdr.markForCheck();
-      const produk = this.productService.getProductById(Number(params['id']));
-      if (!produk) {
-        this.tidakDitemukan = true;
-        return;
-      }
-      this.isiForm(produk);
+      this.productService.muat(() => {
+        this.menunggu = false;
+        const produk = this.productService.getProductById(Number(params['id']));
+        if (produk) {
+          this.isiForm(produk);
+        } else {
+          this.tidakDitemukan = true;
+        }
+        this.cdr.markForCheck();
+      });
     });
   }
 
@@ -104,12 +105,13 @@ export class ProdukFormPage implements OnInit {
   }
 
   /** Setelah gagal menyimpan: kalau datanya ternyata sudah berubah di server, tampilkan yang terbaru. */
-  private async muatUlangJikaBerubah(): Promise<void> {
-    await this.productService.muat();
-    const baru = this.productService.getProductById(this.idUbah!);
-    if (baru && JSON.stringify(baru) !== JSON.stringify(this.asal)) {
-      this.isiForm(baru);
-    }
+  private muatUlangJikaBerubah(): void {
+    this.productService.muat(() => {
+      const baru = this.productService.getProductById(this.idUbah!);
+      if (baru && JSON.stringify(baru) !== JSON.stringify(this.asal)) {
+        this.isiForm(baru);
+      }
+    });
   }
 
   /** Pesan hanya muncul untuk kolom yang sudah disentuh dan salah, supaya kolom lain tidak ikut dimarahi. */
@@ -178,23 +180,33 @@ export class ProdukFormPage implements OnInit {
     }
   }
 
-  private async simpanData(data: Omit<Product, 'id'>): Promise<void> {
+  private simpanData(data: Omit<Product, 'id'>): void {
     this.menyimpan = true;
     this.cdr.markForCheck();
-    try {
+    const gagal = (pesan: string) => {
+      this.menyimpan = false;
       if (this.idUbah !== null) {
-        await this.productService.ubah(this.idUbah, data, this.asal);
-      } else {
-        await this.productService.tambah(data);
+        this.muatUlangJikaBerubah();
       }
-      this.router.navigate(['/produk']);
-    } catch (e) {
-      if (this.idUbah !== null) {
-        await this.muatUlangJikaBerubah();
-      }
-      alert((e as Error).message);
-    }
-    this.menyimpan = false;
-    this.cdr.markForCheck();
+      alert(pesan);
+      this.cdr.markForCheck();
+    };
+    const permintaan = this.idUbah !== null
+      ? this.productService.ubah(this.idUbah, data, this.asal)
+      : this.productService.tambah(data);
+    permintaan.subscribe({
+      next: (jawaban) => {
+        if (jawaban.result !== 'success') {
+          gagal(jawaban.message ?? 'Server menolak data.');
+          return;
+        }
+        this.productService.muat(() => {
+          this.menyimpan = false;
+          this.router.navigate(['/produk']);
+          this.cdr.markForCheck();
+        });
+      },
+      error: () => gagal('Server tidak bisa dihubungi. Periksa koneksi lalu coba lagi.'),
+    });
   }
 }

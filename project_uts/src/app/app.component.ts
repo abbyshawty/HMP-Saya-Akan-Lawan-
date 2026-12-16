@@ -24,7 +24,7 @@ export class AppComponent {
     private cdr: ChangeDetectorRef
   ) {
     defineCustomElements(window);
-    this.productService.siap.then(() => {
+    this.productService.muat(() => {
       if (this.productService.offline) {
         this.fallbackOffline = true;
         this.cdr.markForCheck();

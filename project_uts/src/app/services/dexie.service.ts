@@ -16,10 +16,10 @@ export class DexieService extends Dexie {
 
   /** Salinan lama diganti seluruhnya supaya barang yang sudah dihapus di server ikut hilang. */
   async simpanProduk(daftar: Product[]): Promise<void> {
-    await this.transaction('rw', this.produk, async () => {
-      await this.produk.clear();
-      await this.produk.bulkPut(daftar);
-    });
+    await this.produk.clear();
+    for (const barang of daftar) {
+      await this.produk.add(barang);
+    }
   }
 
   async ambilProduk(): Promise<Product[]> {

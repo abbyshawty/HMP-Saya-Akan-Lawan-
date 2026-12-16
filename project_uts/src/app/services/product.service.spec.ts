@@ -13,7 +13,6 @@ class DexiePalsu {
   async ambilProduk() { return [...this.isi]; }
 }
 
-const jeda = () => new Promise((r) => setTimeout(r));
 const putus = () => new ProgressEvent('error');
 
 describe('ProductService', () => {
@@ -22,6 +21,7 @@ describe('ProductService', () => {
   let dex: DexiePalsu;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     dex = new DexiePalsu();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: DexieService, useValue: dex }],
@@ -31,14 +31,17 @@ describe('ProductService', () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.useRealTimers();
     http.verify();
   });
 
-  /** Menjawab pemuatan awal yang dijalankan constructor. */
+  /** Jeda supaya .then dari IndexedDB sempat jalan. */
+  const jeda = () => vi.advanceTimersByTimeAsync(0);
+
   async function muatAwal(daftar: Product[] = [beras]) {
+    service.muat();
     http.expectOne(API_URL + 'products.php').flush(daftar);
-    await service.siap;
+    await jeda();
   }
 
   it('mengambil produk dari API lalu menyalinnya ke IndexedDB', async () => {
@@ -51,93 +54,41 @@ describe('ProductService', () => {
 
   it('menampilkan salinan IndexedDB saat server tidak bisa dihubungi', async () => {
     dex.isi = [beras];
+    const selesai = vi.fn();
+    service.muat(selesai);
     http.expectOne(API_URL + 'products.php').error(putus());
-    await service.siap;
+    await jeda();
     expect(service.getProducts()).toEqual([beras]);
     expect(service.offline).toBe(true);
     expect(service.memuat).toBe(false);
+    expect(selesai).toHaveBeenCalled();
   });
 
-  it('mengambil ulang otomatis saat koneksi kembali', async () => {
-    await muatAwal([]);
-    window.dispatchEvent(new Event('online'));
-    http.expectOne(API_URL + 'products.php').flush([beras]);
-    await jeda();
-    expect(service.getProducts()).toEqual([beras]);
-  });
-
-  it('mengirim produk baru sebagai form POST lalu memuat ulang daftar', async () => {
-    await muatAwal([]);
+  it('mengirim produk baru sebagai form POST', () => {
     const { id, ...data } = beras;
-    const janji = service.tambah(data);
+    let hasil = '';
+    service.tambah(data).subscribe((j) => (hasil = j.result));
     const post = http.expectOne(API_URL + 'new_product.php');
     expect(post.request.method).toBe('POST');
     expect(new URLSearchParams(post.request.body).get('nama')).toBe('Beras 5kg');
     post.flush({ result: 'success' });
-    await jeda();
-    http.expectOne(API_URL + 'products.php').flush([beras]);
-    await janji;
-    expect(service.getProducts()).toEqual([beras]);
+    expect(hasil).toBe('success');
   });
 
-  it('mengirim id saat mengubah dan menghapus', async () => {
-    await muatAwal();
+  it('mengirim id saat mengubah dan menghapus, serta data lama saat mengubah', () => {
     const { id, ...data } = beras;
-    for (const [file, aksi] of [
-      ['update_product.php', () => service.ubah(1, data)],
-      ['delete_product.php', () => service.hapus(1)],
-    ] as const) {
-      const janji = aksi();
-      const post = http.expectOne(API_URL + file);
-      expect(new URLSearchParams(post.request.body).get('id')).toBe('1');
-      post.flush({ result: 'success' });
-      await jeda();
-      http.expectOne(API_URL + 'products.php').flush([beras]);
-      await janji;
-    }
+    service.ubah(1, { ...data, stok: 25 }, beras).subscribe();
+    service.hapus(1).subscribe();
+    const ubah = new URLSearchParams(http.expectOne(API_URL + 'update_product.php').request.body);
+    expect(ubah.get('id')).toBe('1');
+    expect(JSON.parse(ubah.get('lama')!)).toEqual(beras);
+    expect(new URLSearchParams(http.expectOne(API_URL + 'delete_product.php').request.body).get('id')).toBe('1');
   });
 
-  it('meneruskan pesan error dari server', async () => {
-    await muatAwal();
-    const janji = service.hapus(1);
-    http.expectOne(API_URL + 'delete_product.php').flush({ result: 'error', message: 'Gagal menghapus data' });
-    await expect(janji).rejects.toThrow('Gagal menghapus data');
-  });
-
-  it('memberi pesan jelas saat server tidak bisa dihubungi waktu menyimpan', async () => {
-    await muatAwal();
-    const janji = service.hapus(1);
-    http.expectOne(API_URL + 'delete_product.php').error(putus());
-    await expect(janji).rejects.toThrow('Server tidak bisa dihubungi');
-  });
-
-  it('menolak perubahan saat offline tanpa memanggil server', async () => {
-    await muatAwal();
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    await expect(service.hapus(1)).rejects.toThrow('Tidak ada koneksi internet');
-  });
-
-  it('mengurangi stok semua barang keranjang dalam satu permintaan', async () => {
-    await muatAwal();
-    const janji = service.kurangiStok([{ id: 1, qty: 2 }, { id: 2, qty: 1 }]);
+  it('mengurangi stok semua barang keranjang dalam satu permintaan', () => {
+    service.kurangiStok([{ id: 1, qty: 2 }, { id: 2, qty: 1 }]).subscribe();
     const post = http.expectOne(API_URL + 'reduce_stock.php');
     expect(JSON.parse(new URLSearchParams(post.request.body).get('items')!)).toEqual([{ id: 1, qty: 2 }, { id: 2, qty: 1 }]);
-    post.flush({ result: 'success' });
-    await jeda();
-    http.expectOne(API_URL + 'products.php').flush([beras]);
-    await janji;
-  });
-
-  it('mengirim data lama saat mengubah supaya server bisa menolak data usang', async () => {
-    await muatAwal();
-    const { id, ...data } = beras;
-    const janji = service.ubah(1, { ...data, stok: 25 }, beras);
-    const post = http.expectOne(API_URL + 'update_product.php');
-    expect(JSON.parse(new URLSearchParams(post.request.body).get('lama')!)).toEqual(beras);
-    post.flush({ result: 'success' });
-    await jeda();
-    http.expectOne(API_URL + 'products.php').flush([beras]);
-    await janji;
   });
 
   it('mencari berdasarkan nama, kategori, jumlah stok, dan kata "habis"', async () => {
@@ -151,5 +102,19 @@ describe('ProductService', () => {
     expect(nama('habis')).toEqual(['Gula Pasir 1kg']);
     expect(nama('zzz')).toEqual([]);
     expect(nama('')).toHaveLength(3);
+  });
+
+  it('mencoba server lagi tiap 10 detik hanya selama offline', async () => {
+    await muatAwal([]);
+    await vi.advanceTimersByTimeAsync(10000);
+    http.expectNone(API_URL + 'products.php');
+
+    service.muat();
+    http.expectOne(API_URL + 'products.php').error(putus());
+    await jeda();
+    await vi.advanceTimersByTimeAsync(10000);
+    http.expectOne(API_URL + 'products.php').flush([beras]);
+    expect(service.offline).toBe(false);
+    expect(service.getProducts()).toEqual([beras]);
   });
 });

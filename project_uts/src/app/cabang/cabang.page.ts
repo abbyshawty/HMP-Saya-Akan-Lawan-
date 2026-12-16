@@ -5,16 +5,9 @@ import { Cabang, CabangService } from '../services/cabang.service';
 /** Tengah Surabaya, dipakai sebelum data cabang datang. */
 const PUSAT_AWAL: L.LatLngTuple = [-7.2575, 112.7521];
 
-/**
- * Marker berupa SVG di dalam kode, bukan berkas PNG, supaya tetap tampil saat offline dan tidak
- * bergantung pada alamat gambar bawaan Leaflet yang rusak setelah di-bundle.
- */
-const IKON = L.divIcon({
-  className: 'penanda-cabang',
-  html:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="42" viewBox="0 0 30 42" aria-hidden="true">' +
-    '<path d="M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z" fill="#2E7D32" stroke="#ffffff" stroke-width="2"/>' +
-    '<circle cx="15" cy="15" r="5.5" fill="#F4B400"/></svg>',
+/** Gambar marker disimpan di assets, jadi ikut ter-cache oleh PWA. */
+const IKON = L.icon({
+  iconUrl: 'assets/penanda-cabang.svg',
   iconSize: [30, 42],
   iconAnchor: [15, 41],
   popupAnchor: [0, -36],
@@ -36,7 +29,6 @@ export class CabangPage implements OnDestroy {
   petaGagal = false;
 
   private peta?: L.Map;
-  private lapisMarker = L.layerGroup();
   private markerPerCabang = new Map<number, L.Marker>();
 
   constructor(private cabangService: CabangService, private cd: ChangeDetectorRef) { }
@@ -47,20 +39,24 @@ export class CabangPage implements OnDestroy {
     this.muat();
   }
 
-  async muat(): Promise<void> {
+  muat(): void {
     this.memuat = true;
     this.error = '';
     this.cd.markForCheck();
-    try {
-      const hasil = await this.cabangService.muat();
-      this.daftar = hasil.daftar;
-      this.dariSalinan = hasil.dariSalinan;
-      this.gambarMarker();
-    } catch (e) {
-      this.error = (e as Error).message;
-    }
-    this.memuat = false;
-    this.cd.markForCheck();
+    this.cabangService.muat(
+      (hasil) => {
+        this.daftar = hasil.daftar;
+        this.dariSalinan = hasil.dariSalinan;
+        this.gambarMarker();
+        this.memuat = false;
+        this.cd.markForCheck();
+      },
+      (pesan) => {
+        this.error = pesan;
+        this.memuat = false;
+        this.cd.markForCheck();
+      },
+    );
   }
 
   /** Dipanggil saat baris cabang diketuk: peta bergeser ke marker dan membuka infonya. */
@@ -98,7 +94,6 @@ export class CabangPage implements OnDestroy {
       }
     });
     ubin.addTo(this.peta);
-    this.lapisMarker.addTo(this.peta);
   }
 
   private gambarMarker(): void {
@@ -106,22 +101,25 @@ export class CabangPage implements OnDestroy {
     if (!peta) {
       return;
     }
-    this.lapisMarker.clearLayers();
+    this.markerPerCabang.forEach((m) => m.remove());
     this.markerPerCabang.clear();
+    let jumlahLat = 0;
+    let jumlahLon = 0;
     for (const c of this.daftar) {
       if (!Number.isFinite(c.lat) || !Number.isFinite(c.lon)) {
         continue;
       }
       const marker = L.marker([c.lat, c.lon], { icon: IKON, title: c.nama, alt: c.nama })
         .bindPopup(this.isiPopup(c));
-      marker.addTo(this.lapisMarker);
+      marker.addTo(peta);
       this.markerPerCabang.set(c.id, marker);
+      jumlahLat += c.lat;
+      jumlahLon += c.lon;
     }
-    const titik = [...this.markerPerCabang.values()].map((m) => m.getLatLng());
-    if (titik.length === 1) {
-      peta.setView(titik[0], 15);
-    } else if (titik.length > 1) {
-      peta.fitBounds(L.latLngBounds(titik), { padding: [40, 40] });
+    // Peta dipusatkan di tengah-tengah semua cabang.
+    const n = this.markerPerCabang.size;
+    if (n > 0) {
+      peta.setView([jumlahLat / n, jumlahLon / n], n === 1 ? 15 : 12);
     }
   }
 

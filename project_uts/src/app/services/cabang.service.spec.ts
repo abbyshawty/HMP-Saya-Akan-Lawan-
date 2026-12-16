@@ -30,33 +30,36 @@ describe('CabangService', () => {
     http.verify();
   });
 
+  const muat = () =>
+    new Promise((selesai, gagal) => service.muat(selesai, gagal));
+
   it('mengambil cabang dari API dan menyimpan salinannya', async () => {
-    const hasil = service.muat();
+    const hasil = muat();
     http.expectOne(API_URL + 'cabang.php').flush([pusat]);
     expect(await hasil).toEqual({ daftar: [pusat], dariSalinan: false });
     expect(JSON.parse(localStorage.getItem('app_cabang')!)).toEqual([pusat]);
   });
 
   it('memakai salinan terakhir saat server tidak bisa dihubungi', async () => {
-    const pertama = service.muat();
+    const pertama = muat();
     http.expectOne(API_URL + 'cabang.php').flush([pusat]);
     await pertama;
 
-    const kedua = service.muat();
+    const kedua = muat();
     http.expectOne(API_URL + 'cabang.php').error(new ProgressEvent('error'));
     expect(await kedua).toEqual({ daftar: [pusat], dariSalinan: true });
   });
 
-  it('melempar pesan yang jelas kalau server gagal dan belum ada salinan', async () => {
-    const hasil = service.muat();
+  it('memberi pesan yang jelas kalau server gagal dan belum ada salinan', async () => {
+    const hasil = muat();
     http.expectOne(API_URL + 'cabang.php').error(new ProgressEvent('error'));
-    await expect(hasil).rejects.toThrow('Data cabang tidak bisa dimuat');
+    await expect(hasil).rejects.toContain('Data cabang tidak bisa dimuat');
   });
 
   it('mengabaikan salinan yang rusak', async () => {
     localStorage.setItem('app_cabang', '{bukan json');
-    const hasil = service.muat();
+    const hasil = muat();
     http.expectOne(API_URL + 'cabang.php').error(new ProgressEvent('error'));
-    await expect(hasil).rejects.toThrow('Data cabang tidak bisa dimuat');
+    await expect(hasil).rejects.toContain('Data cabang tidak bisa dimuat');
   });
 });

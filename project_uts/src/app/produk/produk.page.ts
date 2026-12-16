@@ -41,9 +41,8 @@ export class ProdukPage {
   }
 
   /** Tarik daftar ke bawah untuk mengambil data terbaru, misalnya perubahan dari cabang lain. */
-  async segarkan(event: any): Promise<void> {
-    await this.productService.muat();
-    event.target.complete();
+  segarkan(event: any): void {
+    this.productService.muat(() => event.target.complete());
   }
 
   /** Foto yang gagal dimuat diganti gambar bawaan. */

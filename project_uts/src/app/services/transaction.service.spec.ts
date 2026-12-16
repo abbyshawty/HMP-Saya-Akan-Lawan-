@@ -30,8 +30,7 @@ describe('TransactionService', () => {
 
   it('meminta detail transaksi dengan id di query string dan membaca JSON bersarang', async () => {
     const hasil = firstValueFrom(service.transaksiDetail(7));
-    const req = http.expectOne((r) => r.url === API_URL + 'transaksi_detail.php');
-    expect(req.request.params.get('id')).toBe('7');
+    const req = http.expectOne(API_URL + 'transaksi_detail.php?id=7');
     req.flush(detail);
 
     const data = await hasil;
@@ -44,7 +43,7 @@ describe('TransactionService', () => {
 
   it('mengenali jawaban gagal untuk id yang tidak ada', async () => {
     const hasil = firstValueFrom(service.transaksiDetail(99));
-    http.expectOne((r) => r.url === API_URL + 'transaksi_detail.php')
+    http.expectOne(API_URL + 'transaksi_detail.php?id=99')
       .flush({ result: 'fail', message: 'Transaksi tidak ditemukan' });
     expect(adalahGagal(await hasil)).toBe(true);
   });

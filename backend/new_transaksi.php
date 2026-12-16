@@ -33,23 +33,26 @@ foreach ($items as $item) {
     $baris[] = [$produkId, $nama, $harga, $qty];
 }
 
-$conn->begin_transaction();
-
 $cek = $conn->prepare("SELECT id FROM pelanggan WHERE id = ?");
 $cek->bind_param("i", $pelangganId);
 $cek->execute();
 if (!$cek->get_result()->fetch_assoc()) {
-    $conn->rollback();
     balas(false, "Pelanggan tidak ditemukan");
+}
+
+// Kode sudah ada berarti transaksi ini sudah tersimpan sebelumnya.
+$cek = $conn->prepare("SELECT id FROM transaksi WHERE kode = ?");
+$cek->bind_param("s", $kode);
+$cek->execute();
+if ($cek->get_result()->fetch_assoc()) {
+    balas(true, "");
 }
 
 $tanggal = date('Y-m-d H:i:s');
 $stmt = $conn->prepare("INSERT INTO transaksi (kode, pelanggan_id, tanggal, total) VALUES (?, ?, ?, ?)");
 $stmt->bind_param("sisi", $kode, $pelangganId, $tanggal, $total);
 if (!$stmt->execute()) {
-    $kodeGanda = ($stmt->errno === 1062);
-    $conn->rollback();
-    balas($kodeGanda, "Gagal menyimpan transaksi");
+    balas(false, "Gagal menyimpan transaksi");
 }
 $transaksiId = $conn->insert_id;
 
@@ -57,9 +60,14 @@ $stmt = $conn->prepare("INSERT INTO transaksi_item (transaksi_id, produk_id, nam
 foreach ($baris as [$produkId, $nama, $harga, $qty]) {
     $stmt->bind_param("iisii", $transaksiId, $produkId, $nama, $harga, $qty);
     if (!$stmt->execute()) {
-        $conn->rollback();
+        // Transaksi yang barangnya tidak lengkap dihapus lagi, supaya bisa dikirim ulang.
+        foreach (["DELETE FROM transaksi_item WHERE transaksi_id = ?", "DELETE FROM transaksi WHERE id = ?"] as $sql) {
+            $hapus = $conn->prepare($sql);
+            $hapus->bind_param("i", $transaksiId);
+            $hapus->execute();
+        }
         balas(false, "Gagal menyimpan barang transaksi");
     }
 }
-balas($conn->commit(), "Gagal menyimpan transaksi");
+balas(true, "");
 ?>

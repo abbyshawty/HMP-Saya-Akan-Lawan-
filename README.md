@@ -96,7 +96,7 @@ API yang dipakai aplikasi sekarang sudah online, jadi langkah di atas hanya perl
 | `delete_product.php` | POST | id | hapus |
 | `reduce_stock.php` | POST | items (JSON `[{"id":1,"qty":2}]`) | kurangi stok saat checkout |
 | `pelanggan.php` | GET | - | daftar pelanggan untuk pilihan di Keranjang |
-| `new_transaksi.php` | POST | kode (UUID), pelanggan_id, items (JSON `[{"id":1,"nama":"Beras 5kg","harga":65000,"qty":2}]`) | simpan transaksi. Total dihitung server. Kode yang sama dikirim dua kali tidak membuat transaksi kedua |
+| `new_transaksi.php` | POST | kode (waktu dalam milidetik dan id pelanggan), pelanggan_id, items (JSON `[{"id":1,"nama":"Beras 5kg","harga":65000,"qty":2}]`) | simpan transaksi. Total dihitung server. Kode yang sama dikirim dua kali tidak membuat transaksi kedua |
 | `transaksi.php` | GET | - | daftar ringkas transaksi, terbaru di atas |
 | `transaksi_detail.php` | GET | id | satu transaksi dengan pelanggan dan barangnya (JSON bersarang) |
 | `ringkasan.php` | GET | - | penjualan hari ini dan produk terlaris untuk Dashboard |
@@ -121,7 +121,7 @@ Id yang tidak ada dijawab `{"result": "fail", "message": "Transaksi tidak ditemu
 
 ## Mode offline
 
-Setiap daftar produk yang berhasil diambil disalin ke IndexedDB (Dexie, database `SimobileDB`). Kalau server tidak bisa dihubungi, aplikasi menampilkan salinan itu beserta pemberitahuan. Saat koneksi kembali, daftar diambil ulang otomatis.
+Setiap daftar produk yang berhasil diambil disalin ke IndexedDB (Dexie, database `SimobileDB`). Kalau server tidak bisa dihubungi, aplikasi menampilkan salinan itu beserta pemberitahuan. Selama offline, server dicoba lagi tiap 10 detik, jadi daftar diperbarui sendiri saat koneksi kembali.
 
 Cara mencoba: buka tab Produk sampai daftar muncul, lalu di DevTools pilih Network > Offline. Tambah, ubah, hapus, dan checkout ditolak dengan pesan saat offline.
 

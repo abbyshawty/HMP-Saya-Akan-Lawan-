@@ -68,22 +68,33 @@ export class ProdukDetailPage implements OnInit {
     }
   }
 
-  async hapus(): Promise<void> {
+  hapus(): void {
     const p = this.produk;
     if (!p || !confirm('Hapus ' + p.nama + ' dari daftar produk?')) {
       return;
     }
     this.menghapus = true;
     this.cdr.markForCheck();
-    try {
-      await this.productService.hapus(p.id);
-      this.keranjangService.hapus(p.id);
-      this.router.navigate(['/produk']);
-    } catch (e) {
-      alert((e as Error).message);
-    }
-    this.menghapus = false;
-    this.cdr.markForCheck();
+    const gagal = (pesan: string) => {
+      this.menghapus = false;
+      alert(pesan);
+      this.cdr.markForCheck();
+    };
+    this.productService.hapus(p.id).subscribe({
+      next: (jawaban) => {
+        if (jawaban.result !== 'success') {
+          gagal(jawaban.message ?? 'Server menolak data.');
+          return;
+        }
+        this.keranjangService.hapus(p.id);
+        this.productService.muat(() => {
+          this.menghapus = false;
+          this.router.navigate(['/produk']);
+          this.cdr.markForCheck();
+        });
+      },
+      error: () => gagal('Server tidak bisa dihubungi. Periksa koneksi lalu coba lagi.'),
+    });
   }
 
   /** Foto yang gagal dimuat diganti gambar bawaan. */

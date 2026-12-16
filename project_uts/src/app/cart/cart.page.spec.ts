@@ -14,7 +14,7 @@ function buat(sim: () => any) {
     simpanTransaksi: vi.fn(sim),
     pelangganList: vi.fn(() => of([{ id: 1, nama: 'Bu Sari' }])),
   };
-  const produk = { kurangiStok: vi.fn(async () => {}) };
+  const produk = { kurangiStok: vi.fn(() => of({ result: 'success' })), muat: vi.fn() };
   const pesan: string[] = [];
   const alert = { create: async (o: any) => { pesan.push(o.header); return { present: async () => {} }; } };
   const cd = { markForCheck() {}, detectChanges() {} };
@@ -65,7 +65,7 @@ describe('CartPage checkout', () => {
     await t.page.kirimUlang();
     const [kode1, pelanggan1, items1] = t.trx.simpanTransaksi.mock.calls[0] as unknown[];
     const [kode2, pelanggan2, items2] = t.trx.simpanTransaksi.mock.calls[1] as unknown[];
-    expect(kode1).toMatch(/^[0-9a-f-]{36}$/);
+    expect(kode1).toMatch(/^\d{13}-1$/);
     expect(kode2).toBe(kode1);
     expect([pelanggan2, items2]).toEqual([pelanggan1, items1]);
   });
@@ -74,7 +74,7 @@ describe('CartPage checkout', () => {
     localStorage.setItem('app_transaksi_tertunda', JSON.stringify({ pelangganId: 1, total: 130000, items: [barang] }));
     const t = buat(() => of({ result: 'success' }));
     await t.page.kirimUlang();
-    expect((t.trx.simpanTransaksi.mock.calls[0] as unknown[])[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect((t.trx.simpanTransaksi.mock.calls[0] as unknown[])[0]).toMatch(/^\d{13}-1$/);
   });
 
   it('tetap mengingat transaksi tertunda setelah aplikasi dibuka ulang', async () => {

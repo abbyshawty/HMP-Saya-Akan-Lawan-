@@ -4,7 +4,7 @@ import { KeranjangService, ItemKeranjang } from '../services/keranjang.service';
 import { ItemTransaksi, Pelanggan, TransactionService } from '../services/transaction.service';
 import { ProductService } from '../services/product.service';
 import { formatRupiah } from '../shared/format';
-import { firstValueFrom, timeout } from 'rxjs';
+import { timeout } from 'rxjs';
 
 const KUNCI_TERTUNDA = 'app_transaksi_tertunda';
 
@@ -130,60 +130,72 @@ export class CartPage {
     const total = this.totalHarga;
 
     // Stok dikurangi di server dulu. Kalau gagal, keranjang dibiarkan utuh.
+    const pelangganId = this.pelangganId;
     this.memproses = true;
     this.cd.markForCheck();
-    try {
-      await this.productService.kurangiStok(itemsForTransaction.map(({ id, qty }) => ({ id, qty })));
-    } catch (e) {
-      const gagal = await this.alertController.create({
-        header: 'Checkout Gagal',
-        message: (e as Error).message,
-        buttons: ['OK'],
-      });
-      await gagal.present();
-      return;
-    } finally {
+    const gagal = (pesan: string) => {
       this.memproses = false;
       this.cd.markForCheck();
-    }
-
-    // Stok sudah berkurang, jadi transaksinya dicatat dulu di perangkat sampai server menerimanya.
-    this.tertunda = { kode: crypto.randomUUID(), pelangganId: this.pelangganId, total, items: itemsForTransaction };
-    localStorage.setItem(KUNCI_TERTUNDA, JSON.stringify(this.tertunda));
-    this.keranjangService.kosongkan();
-    await this.kirimUlang();
+      this.tampilkan('Checkout Gagal', pesan);
+    };
+    this.productService.kurangiStok(itemsForTransaction.map(({ id, qty }) => ({ id, qty }))).subscribe({
+      next: (jawaban) => {
+        if (jawaban.result !== 'success') {
+          gagal(jawaban.message ?? 'Server menolak data.');
+          return;
+        }
+        // Stok sudah berkurang, jadi transaksinya dicatat dulu di perangkat sampai server menerimanya.
+        this.tertunda = { kode: this.buatKode(pelangganId), pelangganId, total, items: itemsForTransaction };
+        localStorage.setItem(KUNCI_TERTUNDA, JSON.stringify(this.tertunda));
+        this.keranjangService.kosongkan();
+        this.productService.muat();
+        this.kirimUlang();
+      },
+      error: () => gagal('Server tidak bisa dihubungi. Periksa koneksi lalu coba lagi.'),
+    });
   }
 
   /** Mengirim transaksi yang belum tersimpan. Stok tidak dikurangi lagi. */
-  async kirimUlang(): Promise<void> {
+  kirimUlang(): void {
     const t = this.tertunda;
     if (!t) {
       return;
     }
     // Transaksi tertunda dari versi lama belum punya kode.
     if (!t.kode) {
-      t.kode = crypto.randomUUID();
+      t.kode = this.buatKode(t.pelangganId);
       localStorage.setItem(KUNCI_TERTUNDA, JSON.stringify(t));
     }
     this.memproses = true;
     this.cd.markForCheck();
-    let header = 'Checkout Berhasil!';
-    let message = 'Transaksi Anda telah disimpan.';
-    try {
-      const jawaban = await firstValueFrom(
-        this.transactionService.simpanTransaksi(t.kode, t.pelangganId, t.items).pipe(timeout(10000))
-      );
-      if (jawaban.result !== 'success') {
-        throw new Error(jawaban.message ?? 'Server menolak transaksi.');
-      }
-      this.tertunda = null;
-      localStorage.removeItem(KUNCI_TERTUNDA);
-    } catch {
-      header = 'Transaksi belum tersimpan';
-      message = 'Stok sudah dikurangi, tetapi transaksi belum diterima server. Tekan "Kirim ulang" di Keranjang saat koneksi baik.';
-    }
-    this.memproses = false;
-    this.cd.markForCheck();
+    const belumTersimpan = () => {
+      this.memproses = false;
+      this.cd.markForCheck();
+      this.tampilkan('Transaksi belum tersimpan',
+        'Stok sudah dikurangi, tetapi transaksi belum diterima server. Tekan "Kirim ulang" di Keranjang saat koneksi baik.');
+    };
+    this.transactionService.simpanTransaksi(t.kode, t.pelangganId, t.items).subscribe({
+      next: (jawaban) => {
+        if (jawaban.result !== 'success') {
+          belumTersimpan();
+          return;
+        }
+        this.tertunda = null;
+        localStorage.removeItem(KUNCI_TERTUNDA);
+        this.memproses = false;
+        this.cd.markForCheck();
+        this.tampilkan('Checkout Berhasil!', 'Transaksi Anda telah disimpan.');
+      },
+      error: belumTersimpan,
+    });
+  }
+
+  /** Waktu dalam milidetik ditambah id pelanggan, cukup unik untuk satu toko. */
+  private buatKode(pelangganId: number): string {
+    return Date.now() + '-' + pelangganId;
+  }
+
+  private async tampilkan(header: string, message: string): Promise<void> {
     const alert = await this.alertController.create({ header, message, buttons: ['OK'] });
     await alert.present();
   }

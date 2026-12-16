@@ -13,12 +13,11 @@ describe('ProdukFormPage: data diubah dari tempat lain', () => {
     vi.stubGlobal('alert', (m: string) => pesan.push(m));
     let diServer = { ...beras };
     const service = {
-      siap: Promise.resolve(),
       getProductById: () => diServer,
-      muat: async () => {},
-      ubah: vi.fn(async () => {
+      muat: (selesai: () => void) => selesai(),
+      ubah: vi.fn(() => {
         diServer = { ...beras, stok: 12 };
-        throw new Error('Data sudah berubah');
+        return of({ result: 'error', message: 'Data sudah berubah' });
       }),
     };
     const router = { navigate: vi.fn() };
