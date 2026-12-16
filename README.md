@@ -197,10 +197,12 @@ Penjelasan arsitektur dan alur data ada di [docs/arsitektur.md](docs/arsitektur.
 
 | Anggota | Akun GitHub | NRP | Bagian |
 |---|---|---|---|
-| Michael | Freakdih | 160424018 | Struktur navigasi, pencarian produk, riwayat transaksi |
-| Nadya | s160424202-star | 160424202 | Dashboard, keranjang dan checkout |
-| Velyn | Fellina-Ivanka | 160424184 | Detail produk, form tambah dan ubah, animasi |
-| Abby | abbyshawty | 160424142 | Property dan event binding, Angular service, tema dan mode gelap. UAS: CRUD produk lewat API dan IndexedDB untuk mode offline |
+| Michael | Freakdih | 160424018 | UTS: struktur navigasi, pencarian produk, riwayat transaksi. UAS: PWA (manifest, service worker, halaman fallback offline) dan model JSON bersarang untuk detail transaksi |
+| Nadya | s160424202-star (juga memakai nama Nadyaaa) | 160424202 | UTS: dashboard, keranjang dan checkout. UAS: Local Storage untuk keranjang dan tema, kamera untuk foto produk |
+| Velyn | Fellina-Ivanka | 160424184 | UTS: detail produk, form tambah dan ubah, animasi. UAS: API pelanggan, transaksi, dan ringkasan di backend, peta cabang dengan Leaflet, pencarian berdasarkan stok |
+| Abby | abbyshawty | 160424142 | UTS: property dan event binding, Angular service, tema dan mode gelap. UAS: CRUD produk lewat API, IndexedDB untuk mode offline, ikon dan splash PWA |
+
+Pembagian UAS disusun dari riwayat commit. Perbaikan lintas bagian (tampilan iPhone, target sentuh, README) dikerjakan Abby lewat Pull Request terpisah.
 
 Aturan kerja tim ada di [docs/kontribusi.md](docs/kontribusi.md).
 
