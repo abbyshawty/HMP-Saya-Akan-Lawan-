@@ -74,7 +74,9 @@ export class ProductService {
     const k = keyword.trim().toLowerCase();
     return this.produk.filter(p =>
       p.nama.toLowerCase().includes(k) ||
-      p.kategori.toLowerCase().includes(k)
+      p.kategori.toLowerCase().includes(k) ||
+      p.stok.toString().includes(k) ||
+      (k === 'habis' && p.stok === 0)
     );
   }
 
